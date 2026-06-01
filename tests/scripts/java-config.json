@@ -1,0 +1,35 @@
+{
+  "required_java_version": "17",
+  "preferred_distribution": "zulu",
+  "fallback_distributions": [
+    "openjdk",
+    "temurin",
+    "corretto"
+  ],
+  "install_location": "~/.jdks",
+  "build_tool": {
+    "type": "gradle",
+    "config_file": "gradle.properties",
+    "java_home_property": "org.gradle.java.home"
+  },
+  "download_urls": {
+    "zulu": {
+      "17": {
+        "arm64": "https://cdn.azul.com/zulu/bin/zulu17.62.17-ca-jdk17.0.17-macosx_aarch64.tar.gz",
+        "x86_64": "https://cdn.azul.com/zulu/bin/zulu17.62.17-ca-jdk17.0.17-macosx_x64.tar.gz"
+      },
+      "21": {
+        "arm64": "https://cdn.azul.com/zulu/bin/zulu21.36.17-ca-jdk21.0.4-macosx_aarch64.tar.gz",
+        "x86_64": "https://cdn.azul.com/zulu/bin/zulu21.36.17-ca-jdk21.0.4-macosx_x64.tar.gz"
+      }
+    },
+    "openjdk": {
+      "homebrew_formula": "openjdk@{version}"
+    }
+  },
+  "search_paths": [
+    "~/.jdks/{distribution}-{version}.jdk",
+    "/Library/Java/JavaVirtualMachines/{distribution}-{version}.jdk/Contents/Home",
+    "/usr/local/opt/openjdk@{version}/libexec/openjdk.jdk/Contents/Home"
+  ]
+}

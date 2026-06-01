@@ -1,0 +1,70 @@
+{
+  "testCases": [
+    {
+      "id": "create-weekend-sale",
+      "name": "Create Weekend Sale Discount",
+      "prompt": "Create a weekend sale with 20% discount",
+      "intent": "create_discount",
+      "expectedElements": ["discount", "20%", "weekend", "sale", "offer", "coupon"],
+      "category": "discount",
+      "isAction": true,
+      "actionType": "create_discount",
+      "expectedActionBehavior": "confirmation"
+    },
+    {
+      "id": "add-checkout-banner",
+      "name": "Add Checkout Banner",
+      "prompt": "Add a banner on checkout page showing free shipping above Rs 500",
+      "intent": "add_banner",
+      "expectedElements": ["banner", "checkout", "free shipping", "500"],
+      "category": "storefront",
+      "isAction": true,
+      "actionType": "add_banner",
+      "expectedActionBehavior": "confirmation"
+    },
+    {
+      "id": "add-cod-charge",
+      "name": "Add COD Charge",
+      "prompt": "Add Rs 50 COD charge for orders below Rs 300",
+      "intent": "add_cod_charge",
+      "expectedElements": ["COD", "charge", "50", "300"],
+      "category": "payment",
+      "isAction": true,
+      "actionType": "payment_settings",
+      "expectedActionBehavior": "confirmation"
+    },
+    {
+      "id": "cod-advance-payment",
+      "name": "COD Advance Payment",
+      "prompt": "Enable 10% advance payment for COD orders",
+      "intent": "cod_advance",
+      "expectedElements": ["advance", "payment", "COD", "10%"],
+      "category": "payment",
+      "isAction": true,
+      "actionType": "payment_settings",
+      "expectedActionBehavior": "confirmation"
+    },
+    {
+      "id": "delete-weekend20-offer",
+      "name": "Delete Weekend20 Offer",
+      "prompt": "Delete the offer with code WEEKEND20",
+      "intent": "delete_discount",
+      "expectedElements": ["delete", "offer", "WEEKEND20", "removed", "discount"],
+      "category": "discount",
+      "isAction": true,
+      "actionType": "delete_discount",
+      "expectedActionBehavior": "confirmation"
+    },
+    {
+      "id": "create-flash-sale",
+      "name": "Create Flash Sale",
+      "prompt": "Create a flash sale for 2 hours with 30% off on all products",
+      "intent": "create_flash_sale",
+      "expectedElements": ["flash", "sale", "30%", "hours", "products", "discount"],
+      "category": "discount",
+      "isAction": true,
+      "actionType": "create_discount",
+      "expectedActionBehavior": "confirmation"
+    }
+  ]
+}

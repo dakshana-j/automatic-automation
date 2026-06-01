@@ -1,0 +1,217 @@
+{
+  "prompts": [
+    {
+      "prompt": "What are my sales?",
+      "followUp": "today's sales",
+      "expectedKeywords": ["sales"],
+      "regexPatterns": [
+        "\\bsales\\b[\\s\\S]{0,40}(\\d+(\\.\\d+)?k?|no|zero|0)\\b",
+        "\\b(\\d+(\\.\\d+)?k?|no|zero|0)\\b[\\s\\S]{0,40}\\bsales\\b",
+        "\\b0 sales?\\b",
+        "\\bzero sales\\b",
+        "\\bno sales\\b",
+        "\\b\\d+ sales?\\b",
+        "sales?\\s*=\\s*\\d+\\b",
+        "sales?\\s*:\\s*\\d+\\b",
+        "sales (is|are)?\\s*(0|zero|no)\\b",
+        "(₹|rs\\.?)?\\s*[\\d,]+(\\.\\d+)?|\\b(no|zero|0)\\b"
+      ],
+      "description": "sales query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "What is my conversion rate for today?",
+      "followUp": "calculate conversion rate for today fetch other details by yourself",
+      "expectedKeywords": ["conversion", "rate"],
+      "regexPatterns": [
+        "\\d+(\\.\\d+)?",
+        "\\b(no|zero|0)\\b",
+        "conversion.*\\d+(\\.\\d+)?",
+        "rate.*\\d+(\\.\\d+)?"
+      ],
+      "description": "conversion rate query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "What is burn rate?",
+      "followUp": null,
+      "expectedKeywords": ["burn", "rate", "cash", "Gross burn rate"],
+      "regexPatterns": [],
+      "description": "burn rate query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "How can I increase my sales?",
+      "followUp": "For my e-commerce store",
+      "expectedKeywords": ["sales"],
+      "regexPatterns": [],
+      "description": "sales improvement query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "Show me total revenue for today",
+      "followUp": "for today",
+      "expectedKeywords": ["revenue", "total", "today"],
+      "regexPatterns": ["(₹|rs\\.?)?\\s*[\\d,]+(\\.\\d+)?", "\\b(no|zero|0)\\b"],
+      "description": "revenue query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "What was yesterday's sales?",
+      "followUp": "yesterday's sales",
+      "expectedKeywords": ["sales"],
+      "regexPatterns": ["(₹|rs\\.?)?\\s*[\\d,]+(\\.\\d+)?", "\\b(no|zero|0)\\b"],
+      "description": "yesterday sales query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "How many orders did I receive today?",
+      "followUp": "Today's order",
+      "expectedKeywords": ["orders", "today", "received"],
+      "regexPatterns": ["\\d+|\\b(no|zero|none|0)\\b", "orders.*\\d+", "\\d+.*orders"],
+      "description": "orders count query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "What is my average order value for this month?",
+      "followUp": "this month",
+      "expectedKeywords": ["average", "order", "value"],
+      "regexPatterns": ["(₹|rs\\.?)?\\s*[\\d,]+(\\.\\d+)?", "\\b(no|zero|0)\\b"],
+      "description": "AOV query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "Show me checkout conversion rate for this month",
+      "followUp": "this month",
+      "expectedKeywords": ["checkout", "conversion", "rate"],
+      "regexPatterns": ["\\d+(\\.\\d+)?", "\\b(no|zero|0)\\b"],
+      "description": "checkout conversion query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "Suggest ways to reduce cart abandonment",
+      "followUp": null,
+      "expectedKeywords": ["cart", "abandonment"],
+      "regexPatterns": [],
+      "description": "cart abandonment advice",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "How can I increase customer retention?",
+      "followUp": null,
+      "expectedKeywords": ["customer", "retention"],
+      "regexPatterns": [],
+      "description": "retention advice query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "What were my sales last week?",
+      "followUp": null,
+      "expectedKeywords": ["sales", "week"],
+      "regexPatterns": ["(₹|rs\\.?)?\\s*[\\d,]+(\\.\\d+)?", "\\b(no|zero|0)\\b"],
+      "description": "last week sales query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "How many new customers did I get today?",
+      "followUp": null,
+      "expectedKeywords": ["new", "customers"],
+      "regexPatterns": ["\\d+|\\b(no|zero|none|0)\\b"],
+      "description": "new customers query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "What is my abandoned cart value for this week?",
+      "followUp": "for this week",
+      "expectedKeywords": ["abandoned", "cart"],
+      "regexPatterns": [
+        "(₹|rs\\.?)?\\s*[\\d,]+(\\.\\d+)?",
+        "\\b(no|zero|0)\\b",
+        "cart.*\\d+",
+        "abandoned.*\\d+"
+      ],
+      "description": "abandoned cart data query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "What are my active campaigns?",
+      "followUp": null,
+      "expectedKeywords": ["campaigns", "active"],
+      "regexPatterns": ["\\b(available|configured|found|active|running)\\b", "\\b(no|none|empty|0)\\b"],
+      "description": "active campaigns query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "List all configured banners",
+      "followUp": null,
+      "expectedKeywords": ["banners", "configured"],
+      "regexPatterns": ["\\b(available|configured|found|active)\\b", "\\b(no|none|empty|0)\\b"],
+      "description": "banner list query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "Show me user journey by device for today",
+      "followUp": null,
+      "expectedKeywords": ["user", "journey"],
+      "regexPatterns": ["\\d+(\\.\\d+)?"],
+      "description": "device-based user journey",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "Show me current offers",
+      "followUp": "Today's active offers",
+      "expectedKeywords": ["offers"],
+      "regexPatterns": [
+        "\\b(available|configured|found|active)\\b",
+        "\\b(no|none|empty|0)\\b",
+        "\\b(offer|discount|promotion|deal)\\b"
+      ],
+      "description": "offers list query",
+      "requireFollowUp": true
+    },
+    {
+      "prompt": "Get current shipping providers list",
+      "followUp": null,
+      "expectedKeywords": ["shipping", "providers"],
+      "regexPatterns": ["\\b(available|configured|found|active)\\b", "\\b(no|none|empty|0)\\b"],
+      "description": "shipping providers query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "What are my current payment method groups?",
+      "followUp": null,
+      "expectedKeywords": ["payment", "method", "groups"],
+      "regexPatterns": [
+        "\\b(available|configured|found|active)\\b",
+        "\\b(no|none|empty|0)\\b",
+        "\\b(cod|prepaid|payu|0)\\b"
+      ],
+      "description": "payment methods query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "Show me order metrics breakdown for this month",
+      "followUp": null,
+      "expectedKeywords": ["order", "metrics", "breakdown"],
+      "regexPatterns": [
+        "\\d+|\\b(no|zero|none)\\b",
+        "\\b(pending|confirmed|shipped|delivered|cancelled)\\b",
+        "\\d+(\\.\\d+)?"
+      ],
+      "description": "order metrics query",
+      "requireFollowUp": false
+    },
+    {
+      "prompt": "What are severe alerts?",
+      "followUp": null,
+      "expectedKeywords": ["alerts", "severe"],
+      "regexPatterns": [
+        "\\b(available|found|active)\\b",
+        "\\b(no|none|empty|0)\\b",
+        "\\b(alert|critical|warning|severe)\\b"
+      ],
+      "description": "severe alerts query",
+      "requireFollowUp": false
+    }
+  ]
+}

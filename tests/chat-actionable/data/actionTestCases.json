@@ -1,0 +1,95 @@
+{
+  "testSuite": "chat-actionable-verification",
+  "description": "Cross-platform tests: Create actions via app, verify on dashboard",
+  "testCases": [
+
+    {
+      "id": "create-weekend-sale",
+      "name": "Create Weekend Sale Discount",
+      "description": "Create a weekend sale discount via chat and verify on dashboard",
+      "actionType": "create_discount",
+      "appPrompt": "Create a weekend sale with 20% discount with offer code SUPERTEST",
+      "expectedHITL": true,
+      "dashboardSection": "offers",
+      "verificationCriteria": {
+        "elementSelector": "[data-pw='offer-card'], .offer-item",
+        "expectedText": "SUPERTEST",
+        "shouldExist": true,
+        "expectedStatus": "active"
+      }
+    },
+    {
+      "id": "pause-weekend-sale",
+      "name": "Pause Weekend Sale Offer",
+      "description": "Pause the weekend sale offer and verify status on dashboard",
+      "actionType": "update_offer",
+      "appPrompt": "Pause the offer with code SUPERTEST",
+      "expectedHITL": true,
+      "dashboardSection": "offers",
+      "verificationCriteria": {
+        "elementSelector": "[data-pw='offer-card'], .offer-item",
+        "expectedText": "SUPERTEST",
+        "shouldExist": true,
+        "expectedStatus": "paused"
+      }
+    },
+    {
+      "id": "delete-weekend-sale",
+      "name": "Delete Weekend Sale Offer",
+      "description": "Delete the weekend sale offer and verify it no longer exists on dashboard",
+      "actionType": "delete_offer",
+      "appPrompt": "Delete the offer with code SUPERTEST",
+      "expectedHITL": true,
+      "dashboardSection": "offers",
+      "verificationCriteria": {
+        "elementSelector": "[data-pw='offer-card'], .offer-item",
+        "expectedText": "SUPERTEST",
+        "shouldExist": false
+      }
+    }, {
+      "id": "add-checkout-banner",
+      "name": "Add Checkout Banner",
+      "description": "Add a banner on checkout page showing free shipping above Rs 500",
+      "actionType": "add_banner",
+      "appPrompt": "Add a banner on checkout page showing free shipping above Rs 500",
+      "expectedHITL": true,
+      "dashboardSection": "shop_configuration",
+      "verificationCriteria": {
+        "elementSelector": "[data-path='%2FannouncementBannerText']",
+        "configKey": "announcementBannerText",
+        "expectedText": "Free Shipping on Orders Above ₹500",
+        "shouldExist": true
+      }
+    },
+    {
+      "id": "update-checkout-banner",
+      "name": "Update Checkout Banner",
+      "description": "Update the checkout banner text",
+      "actionType": "update_banner",
+      "appPrompt": "Update the banner to Updated banner text",
+      "expectedHITL": true,
+      "dashboardSection": "shop_configuration",
+      "verificationCriteria": {
+        "elementSelector": "[data-path='%2FannouncementBannerText']",
+        "configKey": "announcementBannerText",
+        "expectedText": "Updated banner text",
+        "shouldExist": true
+      }
+    },
+    {
+      "id": "remove-checkout-banner",
+      "name": "Remove Checkout Banner",
+      "description": "Remove the checkout banner",
+      "actionType": "delete_banner",
+      "appPrompt": "Remove the checkout banner",
+      "expectedHITL": true,
+      "dashboardSection": "shop_configuration",
+      "verificationCriteria": {
+        "elementSelector": "[data-path='%2FannouncementBannerText']",
+        "configKey": "announcementBannerText",
+        "expectedText": "",
+        "shouldExist": false
+      }
+    }
+  ]
+}

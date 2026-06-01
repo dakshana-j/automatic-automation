@@ -1,0 +1,93 @@
+{
+  "name": "@juspay/lighthouse-tests",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unified test suite for Lighthouse Android & iOS (Automatic by Breeze)",
+  "engineStrict": true,
+  "engines": {
+    "npm": "please.use.pnpm",
+    "node": ">=18.0.0"
+  },
+  "bugs": {
+    "url": "https://juspay.atlassian.net/jira/software/c/projects/BZ/boards/137"
+  },
+  "keywords": [
+    "lighthouse",
+    "breeze",
+    "dashboard",
+    "android",
+    "ios",
+    "automatic",
+    "playwright",
+    "appium"
+  ],
+  "author": "Juspay Technologies PVT LTD",
+  "scripts": {
+    "test:sanity": "npx playwright test tests/sanity/sanity-flow.spec.ts --project=${PLATFORM:-android}",
+    "test:sanity:android": "PLATFORM=android npx playwright test tests/sanity/sanity-flow.spec.ts --project=android",
+    "test:sanity:ios": "PLATFORM=ios npx playwright test tests/sanity/sanity-flow.spec.ts --project=ios",
+    "test:sanity:gcp:android": "PLATFORM=android npx playwright test tests/sanity/gcp-sanity-flow.spec.ts --project=android",
+    "test:sanity:gcp:ios": "PLATFORM=ios npx playwright test tests/sanity/gcp-sanity-flow.spec.ts --project=ios",
+    "test:sanity:chips:android": "PLATFORM=android npx playwright test tests/sanity/chips-and-sources.spec.ts --project=android",
+    "test:sanity:chips:ios": "PLATFORM=ios npx playwright test tests/sanity/chips-and-sources.spec.ts --project=ios",
+    "test:e2e": "npx playwright test tests/e2e/ --project=${PLATFORM:-android}",
+    "test:e2e:android": "PLATFORM=android npx playwright test tests/e2e/ --project=android",
+    "test:e2e:ios": "PLATFORM=ios npx playwright test tests/e2e/ --project=ios",
+    "test:hitl": "PLATFORM=android npx playwright test tests/hitl/ --project=android",
+    "test:hitl:ios": "PLATFORM=ios npx tsx tests/hitl/chat-hitl-prompts.spec.ts",
+    "install:android": "bash scripts/install-android.sh",
+    "install:ios": "bash scripts/install-ios.sh",
+    "format:check": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "type:check": "tsc --noEmit",
+    "lint:fix": "eslint --fix ."
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@juspay/neurolink": "8.20.0",
+    "@juspay/vokal": "^1.0.2",
+    "dotenv": "^17.2.3",
+    "otpauth": "^9.4.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/jest": "^29.5.12",
+    "@types/node": "^25.2.3",
+    "@types/pixelmatch": "^5.2.6",
+    "@types/pngjs": "^6.0.5",
+    "@types/sharp": "^0.32.0",
+    "appium": "^3.1.0",
+    "appium-xcuitest-driver": "^10.9.0",
+    "eslint": "^8.55.0",
+    "eslint-config-prettier": "^9.1.0",
+    "jest": "^29.7.0",
+    "jest-html-reporter": "^4.3.0",
+    "node-fetch": "^3.3.2",
+    "pixelmatch": "5.3.0",
+    "pngjs": "5.0.0",
+    "prettier": "^3.1.1",
+    "prettier-plugin-sh": "^0.13.1",
+    "sharp": "^0.34.5",
+    "ts-jest": "^29.1.4",
+    "tsx": "^4.21.0",
+    "typescript": "^5.4.5",
+    "webdriverio": "^8.38.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "uuid": "9.0.1"
+    },
+    "onlyBuiltDependencies": [
+      "@google/genai",
+      "appium",
+      "better-sqlite3",
+      "canvas",
+      "edgedriver",
+      "esbuild",
+      "geckodriver",
+      "protobufjs",
+      "sharp"
+    ]
+  }
+}

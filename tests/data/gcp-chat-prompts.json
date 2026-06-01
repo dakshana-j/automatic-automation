@@ -1,0 +1,112 @@
+{
+  "gcpSanityPrompts": [
+    {
+      "id": "gcp_banners",
+      "prompt": "Show me the current banners configured on my checkout page",
+      "description": "Checkout - Banners configuration",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about checkout banners accurately",
+        "expectedKeywords": ["banner"]
+      }
+    },
+    {
+      "id": "gcp_euler_offers",
+      "prompt": "What are the active Euler offers on my checkout?",
+      "description": "Checkout - Euler Offers",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about Euler offers on checkout",
+        "expectedKeywords": ["offer"]
+      }
+    },
+    {
+      "id": "gcp_payment_method_changes",
+      "prompt": "Show me the recent payment method changes on my checkout",
+      "description": "Checkout - Payment method changes",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about payment method changes",
+        "expectedKeywords": ["payment"]
+      }
+    },
+    {
+      "id": "gcp_enable_payment_method",
+      "prompt": "Which payment methods are currently enabled on my checkout?",
+      "description": "Checkout - Enabling specific payment method",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about enabled payment methods",
+        "expectedKeywords": ["payment", "method"]
+      }
+    },
+    {
+      "id": "gcp_payment_arrangement",
+      "prompt": "What is the current arrangement of payment methods on my checkout?",
+      "description": "Checkout - Payment method arrangement",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about payment method arrangement",
+        "expectedKeywords": ["payment", "arrangement"]
+      }
+    },
+    {
+      "id": "gcp_payment_descriptions",
+      "prompt": "Show me the payment method descriptions configured on checkout",
+      "description": "Checkout - Payment method descriptions",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about payment method descriptions",
+        "expectedKeywords": ["payment", "description"]
+      }
+    },
+    {
+      "id": "gcp_restaurant_menu",
+      "prompt": "Show me the restaurant menu configuration",
+      "description": "Restaurant menu management",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about restaurant menu",
+        "expectedKeywords": ["menu"]
+      }
+    },
+    {
+      "id": "gcp_cod_blocking",
+      "prompt": "What are the current COD blocking rules configured?",
+      "description": "COD blocking rules",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about COD blocking configuration",
+        "expectedKeywords": ["cod", "block"]
+      }
+    },
+    {
+      "id": "gcp_partial_payment",
+      "prompt": "Show me the partial payment configuration changes",
+      "description": "Partial payment changes",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about partial payment configuration",
+        "expectedKeywords": ["partial", "payment"]
+      }
+    },
+    {
+      "id": "gcp_surcharges",
+      "prompt": "What surcharges are currently applied on my checkout?",
+      "description": "Surcharges configuration",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about checkout surcharges",
+        "expectedKeywords": ["surcharge"]
+      }
+    },
+    {
+      "id": "gcp_payment_gateway",
+      "prompt": "Show me the payment gateway management details",
+      "description": "Payment gateway management",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about payment gateway management",
+        "expectedKeywords": ["gateway"]
+      }
+    },
+    {
+      "id": "gcp_checkout_analytics",
+      "prompt": "Show me the checkout analytics overview",
+      "description": "Checkout analytics",
+      "validation": {
+        "evaluationCriteria": "answer the user's query about checkout analytics",
+        "expectedKeywords": ["checkout", "analytics"]
+      }
+    }
+  ]
+}

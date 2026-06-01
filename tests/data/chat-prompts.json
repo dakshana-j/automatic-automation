@@ -1,0 +1,243 @@
+{
+  "chatTests": [
+    {
+      "id": "initial_greeting",
+      "prompt": "Hi",
+      "description": "Testing initial AI greeting",
+      "validation": {
+        "keywords": [
+          "hello",
+          "assist",
+          "today"
+        ],
+        "patterns": {},
+        "required": [
+          "hello",
+          "assist",
+          "today"
+        ]
+      }
+    },
+    {
+      "id": "sales_today",
+      "prompt": "what is sales of today",
+      "description": "Testing today's sales query",
+      "validation": {
+        "keywords": [
+          "sales",
+          "orders"
+        ],
+        "patterns": {
+          "rupee": "/(₹\\s?\\d[\\d,]*|rs\\.?\\s?\\d[\\d,]*)/i"
+        },
+        "required": [
+          "sales",
+          "rupee",
+          "orders"
+        ]
+      }
+    },
+    {
+      "id": "gmv_value",
+      "prompt": "Todays gmv value",
+      "description": "Testing GMV value query",
+      "validation": {
+        "keywords": [
+          "gmv"
+        ],
+        "patterns": {
+          "rupee": "/(₹\\s?\\d[\\d,]*|rs\\.?\\s?\\d[\\d,]*)/i",
+          "numeric": "/\\d+/"
+        },
+        "required": [
+          "gmv",
+          "rupee",
+          "numeric"
+        ]
+      }
+    },
+    {
+      "id": "orders_placed",
+      "prompt": "how many orders placed today",
+      "description": "Testing orders placed today query",
+      "validation": {
+        "keywords": [
+          "orders"
+        ],
+        "patterns": {
+          "numericOrders": "/(?:(?<=\\border(?:s)?\\b(?:\\W+\\w+)*?\\W*)\\d+|\\b\\d+(?=\\W*(?:\\w+\\W+)*?\\border(?:s)?\\b))/i"
+        },
+        "required": [
+          "orders",
+          "numericOrders"
+        ]
+      }
+    },
+    {
+      "id": "success_rate",
+      "prompt": "What is my today's success rate",
+      "description": "Testing today's success rate query",
+      "validation": {
+        "keywords": [
+          "success rate"
+        ],
+        "patterns": {
+          "percentage": "/(\\d+(\\.\\d+)?\\s*%)/"
+        },
+        "required": [
+          "success rate",
+          "percentage"
+        ]
+      }
+    },
+    {
+      "id": "average_order_value",
+      "prompt": "What is my today's Average order value",
+      "description": "Testing average order value query",
+      "validation": {
+        "keywords": [
+          "average order value",
+          "aov"
+        ],
+        "patterns": {
+          "rupee": "/(₹\\s?\\d[\\d,]*)/i"
+        },
+        "required": [
+          "average order value",
+          "rupee"
+        ]
+      }
+    },
+    {
+      "id": "prepaid_conversion",
+      "prompt": "What is my today's prepaid conversion rate ?",
+      "description": "Testing prepaid conversion rate query",
+      "validation": {
+        "keywords": [
+          "prepaid conversion"
+        ],
+        "patterns": {
+          "percentage": "/\\d+(\\.\\d+)?%/g"
+        },
+        "required": [
+          "prepaid conversion",
+          "percentage"
+        ]
+      }
+    },
+    {
+      "id": "payment_success_rate",
+      "prompt": "What is my payment success rate for today ?",
+      "description": "Testing payment success rate query",
+      "validation": {
+        "keywords": [
+          "success rate"
+        ],
+        "patterns": {
+          "percentage": "/(\\d+(\\.\\d+)?\\s*%)/"
+        },
+        "required": [
+          "success rate",
+          "percentage"
+        ]
+      }
+    }
+  ],
+  "sanityPrompts": [
+    {
+      "id": "sales_today_sanity",
+      "prompt": "What are my sales today?",
+      "description": "Basic sales query for sanity test",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": null
+    },
+    {
+      "id": "discount_code",
+      "prompt": "Is there any active discount code?",
+      "description": "Query about active discount codes",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": null
+    },
+    {
+      "id": "burn_rate",
+      "prompt": "What is my burn rate?",
+      "description": "Query about burn rate metric",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": null
+    },
+    {
+      "id": "single_stat_total_sales",
+      "prompt": "Show me a single stat card for today's total sales",
+      "description": "Chart generation - single stat card",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": {
+        "type": "single-stat",
+        "selector": "[data-pw=\"generative-component-single-stat-card\"]"
+      }
+    },
+    {
+      "id": "line_chart_conversion",
+      "prompt": "Show me a line chart of conversion rate for the last 7 days",
+      "description": "Chart generation - line chart",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": {
+        "type": "line-chart",
+        "selector": "[data-pw=\"generative-component-line-chart\"]"
+      }
+    },
+    {
+      "id": "bar_chart_comparison",
+      "prompt": "Show me a bar chart comparing this week vs last week sales",
+      "description": "Chart generation - bar chart",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": {
+        "type": "bar-chart",
+        "selector": "[data-pw=\"generative-component-bar-chart\"]"
+      }
+    },
+    {
+      "id": "donut_chart_payment_methods",
+      "prompt": "Display a pie chart of highest performing payment methods for last week",
+      "description": "Chart generation - donut/pie chart",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": {
+        "type": "donut-chart",
+        "selector": "[data-pw=\"generative-component-donut-chart\"]"
+      }
+    },
+    {
+      "id": "table_payment_methods",
+      "prompt": "show me a table of top 5 payment methods by revenue for last week",
+      "description": "Chart generation - table component",
+      "validation": {
+        "evaluationCriteria": "answer the user's business query accurately and concisely",
+        "expectedKeywords": []
+      },
+      "chartComponent": {
+        "type": "table",
+        "selector": "table:has(th:has-text(\"Rank\")):has(th:has-text(\"Payment Method\"))"
+      }
+    }
+  ]
+}
