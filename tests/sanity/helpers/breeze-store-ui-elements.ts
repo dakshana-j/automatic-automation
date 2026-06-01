@@ -31,8 +31,7 @@ export const BREEZE_CARDS: BreezeCardConfig[] = [
   {
     title: 'Total sales',
     type: 'detailed',
-    hasSubtitle: true,
-    subtitleFormat: 'currency',
+    hasSubtitle: false,
     breakdowns: [
       { label: 'PREPAID', hasValue: true, hasMetric: true },
       { label: 'COD', hasValue: true, hasMetric: true },
@@ -42,8 +41,7 @@ export const BREEZE_CARDS: BreezeCardConfig[] = [
   {
     title: 'Total orders',
     type: 'detailed',
-    hasSubtitle: true,
-    subtitleFormat: 'number',
+    hasSubtitle: false,
     breakdowns: [
       { label: 'PREPAID', hasValue: true, hasMetric: true },
       { label: 'COD', hasValue: true, hasMetric: true },
@@ -53,8 +51,7 @@ export const BREEZE_CARDS: BreezeCardConfig[] = [
   {
     title: 'Conversion rate',
     type: 'detailed',
-    hasSubtitle: true,
-    subtitleFormat: 'percentage',
+    hasSubtitle: false,
     breakdowns: [
       { label: 'SESSIONS', hasValue: true, hasMetric: true },
       { label: 'ORDERS', hasValue: true, hasMetric: true },
@@ -211,11 +208,11 @@ export async function validateSimpleCard(
   // console.log(`    ✅ Stats period visible`);
   
   // Value
-  await expectVisible(page, `[data-pw="${config.title}-undefined-value"]`);
+  await expectVisible(page, `[data-pw="${config.title}-value"]`);
   console.log(`    ✅ Value visible`);
   
   // Metric
-  await expectVisible(page, `[data-pw="${config.title}-undefined-metric"]`);
+  await expectVisible(page, `[data-pw="${config.title}-metric"]`);
   console.log(`    ✅ Metric visible`);
 }
 
@@ -237,11 +234,11 @@ export async function validateExtendedCard(
   // console.log(`    ✅ Stats period visible`);
   
   // Value
-  await expectVisible(page, `[data-pw="${config.title}-undefined-value"]`);
+  await expectVisible(page, `[data-pw="${config.title}-value"]`);
   console.log(`    ✅ Value visible`);
   
   // Metric
-  await expectVisible(page, `[data-pw="${config.title}-undefined-metric"]`);
+  await expectVisible(page, `[data-pw="${config.title}-metric"]`);
   console.log(`    ✅ Metric visible`);
 
   

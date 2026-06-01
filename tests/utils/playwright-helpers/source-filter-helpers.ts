@@ -107,7 +107,7 @@ export async function navigateToHomeScreen(page: Page): Promise<void> {
   }
   // Close sidebar if open
   try {
-    await page.locator('[data-pw="sidebar-close"]').click({ timeout: 2000 });
+    await page.locator('[data-pw="sidebar-v2-toggle"]').click({ timeout: 2000 });
     await page.waitForTimeout(1000);
   } catch {}
   // Verify home screen
@@ -127,7 +127,7 @@ export async function navigateToDataSources(
   console.log("\n⚙️ Navigating to Settings → Data Sources...");
   await page.locator('[data-pw="v2-merchant-initial"]').click();
   await page.waitForTimeout(1500);
-  await page.locator('[testid="open-settings"]').click();
+  await page.locator('[testid="sidebar-v2-footer"]').click();
   await page.waitForTimeout(1500);
   await page.locator('[testid="open-sources-list"]').click();
   await page.waitForTimeout(1500);
@@ -183,7 +183,7 @@ export async function performLogout(
   console.log("\n🚪 Performing Logout...");
   await page.locator('[data-pw="v2-merchant-initial"]').click();
   await page.waitForTimeout(1500);
-  await page.locator('[testid="open-settings"]').click();
+  await page.locator('[testid="sidebar-v2-footer"]').click();
   await page.waitForTimeout(1500);
   await page.locator('[testid="logout"]').click();
   await page.waitForTimeout(1500);

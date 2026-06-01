@@ -44,7 +44,7 @@ export async function switchMerchantandShop(
     await page.locator('[data-pw="manage-juspay-done-button"]').click();
     await page.locator('[data-pw="data-source-back-button"]').click();
     await page.locator('[data-pw="settings-back-button"]').click();
-    // await page.locator('[data-pw="sidebar-close"]').click();
+    // await page.locator('[data-pw="sidebar-v2-toggle"]').click();
     return;
   }
    if(!currentMerchantText.includes(merchantName)) {
@@ -54,6 +54,7 @@ export async function switchMerchantandShop(
   await page.locator(`[data-pw="mid-${merchantName}"]`).first().click();
   await page.locator('[data-pw="select-merchant-button"]').click();
   await page.waitForTimeout(3000);
+  await page.locator('[data-pw="view-Juspay-details"]').click();
   }
 
   await expectContains(page, '[data-pw="select-store-label"]', 'SELECT STORE');
@@ -72,7 +73,7 @@ export async function switchMerchantandShop(
         // Shop was not auto-selected, fall back to manual selection
         console.log(`🔄 Shop "${shopName}" not auto-selected, selecting manually...`);
         await page.locator('[data-pw="manage-juspay-store"]').click();
-        await expectContains(page, '[data-pw="shop-selector-modal"]', 'Select Store', 1);
+        await expectContains(page, '[data-pw="shop-selector-modal-header"]', 'Select Store', 0);
         await expectVisible(page, '[data-pw="close-shop-selector"]');
         await expectVisible(page, '[data-pw="stores-list"]');
         await page.waitForTimeout(2000);
@@ -83,11 +84,12 @@ export async function switchMerchantandShop(
         await page.waitForTimeout(2000);
         await page.locator('[data-pw="select-shop-button"]').click();
         await page.waitForTimeout(2000);
+        await page.locator('[data-pw="view-Juspay-details"]').click();
       }
     } else {
       // Default: open shop selector and pick manually
       await page.locator('[data-pw="manage-juspay-store"]').click();
-      await expectContains(page, '[data-pw="shop-selector-modal"]', 'Select Store', 1);
+      await expectContains(page, '[data-pw="shop-selector-modal-header"]', 'Select Store', 0);
       await expectVisible(page, '[data-pw="close-shop-selector"]');
       await expectVisible(page, '[data-pw="stores-list"]');
       await page.waitForTimeout(2000);
@@ -98,6 +100,7 @@ export async function switchMerchantandShop(
       await page.waitForTimeout(2000);
       await page.locator('[data-pw="select-shop-button"]').click();
       await page.waitForTimeout(2000);
+      await page.locator('[data-pw="view-Juspay-details"]').click();
     }
   }
 
@@ -110,6 +113,8 @@ export async function switchMerchantandShop(
   await page.locator('[data-pw="manage-juspay-done-button"]').waitFor({ state: 'visible', timeout: 15000 });
   await page.waitForTimeout(1500); // extra settle time for animation to finish
   await page.locator('[data-pw="manage-juspay-done-button"]').click();
+  await page.locator('[data-pw="data-source-back-button"]').click();
+  await page.locator('[data-pw="settings-back-button"]').click();
 
   await page.waitForTimeout(2000);
   console.log(`✅ Switched to merchant: ${merchantName}`);

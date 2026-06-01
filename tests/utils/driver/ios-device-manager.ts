@@ -732,12 +732,13 @@ const cleanupHandler = () => {
 process.on('SIGINT', () => { cleanupHandler(); process.exit(0); });
 process.on('SIGTERM', () => { cleanupHandler(); process.exit(0); });
 process.on('uncaughtException', (error) => {
+  // Log but do NOT exit — Playwright manages the worker lifecycle.
+  // Calling process.exit() here kills the worker and suppresses proper error reporting.
   console.error('❌ Uncaught exception:', error);
   cleanupHandler();
-  process.exit(1);
 });
 process.on('unhandledRejection', (reason) => {
+  // Log but do NOT exit — let Playwright propagate the rejection normally.
   console.error('❌ Unhandled rejection:', reason);
   cleanupHandler();
-  process.exit(1);
 });

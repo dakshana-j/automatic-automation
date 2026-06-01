@@ -60,7 +60,7 @@ export async function getManageButtonText(page: Page): Promise<string> {
 /**
  * Navigate from the Home page → open sidebar → Settings → Data Sources.
  * On Android app: clicks the merchant/account button to toggle sidebar,
- * then clicks user-initials area to open settings, then clicks source-count
+ * then clicks sidebar-v2-footer area to open settings, then clicks source-count
  * to navigate to data sources page.
  */
 export async function navigateToDataSources(page: Page): Promise<void> {
@@ -74,9 +74,9 @@ export async function navigateToDataSources(page: Page): Promise<void> {
   // Step 2: Wait for sidebar to be visible, then click settings
   console.log("   ⚙️  Opening Settings...");
   await page
-    .locator('[data-pw="open-settings"]')
+    .locator('[data-pw="sidebar-v2-footer"]')
     .waitFor({ state: "visible", timeout: 5000 });
-  await page.locator('[data-pw="open-settings"]').click();
+  await page.locator('[data-pw="sidebar-v2-footer"]').click();
   await wait(1000);
 
   // Step 3: Verify Settings page loaded — AI settings uses testId: 'settings'

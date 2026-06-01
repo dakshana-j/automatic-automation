@@ -98,7 +98,7 @@ async function exitDataSourcesToHome(page: Page): Promise<void> {
 
   await tryBack('[data-pw="data-source-back-button"]');
   await tryBack('[data-pw="settings-back-button"]');
-  await tryBack('[data-pw="sidebar-close"]');
+  await tryBack('[data-pw="sidebar-v2-toggle"]');
   await wait(2000);
 
   // Poll for home screen — re-switch WebView context if needed (iOS)

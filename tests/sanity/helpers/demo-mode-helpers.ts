@@ -21,7 +21,7 @@ export async function navigateToHomeScreen(
   console.log('\n🏠 Navigating to home screen...');
 
   // Close sidebar if open
-  const sidebarClose = page.locator('[data-pw="sidebar-close"]');
+  const sidebarClose = page.locator('[data-pw="sidebar-v2-toggle"]');
   const isSidebarOpen = await sidebarClose.isVisible();
   if (isSidebarOpen) {
     await sidebarClose.click();

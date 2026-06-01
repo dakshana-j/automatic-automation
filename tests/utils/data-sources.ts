@@ -281,7 +281,7 @@ export async function validateUI(driver: Browser) {
   // Navigate to settings -> sources
   await clickElement(driver, '[data-pw="v2-merchant-initial"]');
   await wait(2000);
-  await clickElement(driver, '[testid="open-settings"]');
+  await clickElement(driver, '[testid="sidebar-v2-footer"]');
   await wait(1000);
 
   await assertVisible(driver, '[testid="source-count"]', 'Source Count');

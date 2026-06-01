@@ -49,7 +49,7 @@ test.describe('Sidebar Tests', () => {
     // ===== Verify Sidebar Elements =====
     console.log('\n📋 Verifying sidebar elements...');
 
-    await expect(page.locator('[data-pw="sidebar-close"]')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-pw="sidebar-v2-toggle"]')).toBeVisible({ timeout: 10000 });
     console.log('✅ Sidebar close button visible');
 
     await expect(page.locator('[data-pw="sidebar-header-text"]')).toBeVisible({ timeout: 10000 });
@@ -69,7 +69,7 @@ test.describe('Sidebar Tests', () => {
 
     // ===== User Profile Section =====
     console.log('\n👤 Verifying user profile...');
-    await expect(page.locator('[testid="user-initials"]').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[testid="sidebar-v2-footer"]').first()).toBeVisible({ timeout: 10000 });
     console.log('✅ User initials visible');
 
     await expect(page.locator('[testid="user-name"]').first()).toBeVisible({ timeout: 10000 });
@@ -77,7 +77,7 @@ test.describe('Sidebar Tests', () => {
 
     // ===== Open Settings =====
     console.log('\n⚙️ Opening settings...');
-    await page.locator('[testid="open-settings"]').click();
+    await page.locator('[testid="sidebar-v2-footer"]').click();
     await deviceManager.wait(2000);
     console.log('✅ Settings opened');
 
@@ -258,7 +258,7 @@ test.describe('Sidebar Tests', () => {
     await deviceManager.wait(1000);
     console.log('✅ Back from settings');
 
-    await page.locator('[data-pw="sidebar-close"]').click();
+    await page.locator('[data-pw="sidebar-v2-toggle"]').click();
     await deviceManager.wait(1000);
     console.log('✅ Sidebar closed');
 

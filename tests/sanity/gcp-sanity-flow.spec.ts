@@ -269,7 +269,7 @@ test.describe('GCP Sanity Test - Full Flow', () => {
       await validateSidebarOpen(page);
 
       console.log('\n🔍 Opening settings for validation...');
-      await page.locator('[data-pw="user-initials"]').first().click();
+      await page.locator('[data-pw="sidebar-v2-footer"]').first().click();
       await wait(1000);
 
       await validateSettingsAndTheme(page);

@@ -24,7 +24,7 @@ export async function ensureClassyTheme(page: Page): Promise<void> {
 
   await page.locator('[data-pw="v2-merchant-initial"]').click();
   await page.waitForTimeout(500);
-  await page.locator('[data-pw="user-initials"]').nth(0).click();
+  await page.locator('[data-pw="sidebar-v2-footer"]').nth(0).click();
   await page.waitForTimeout(500);
   // Open vibe modal
   const vibeLabel = page.locator('[data-pw="vibe-label"]');

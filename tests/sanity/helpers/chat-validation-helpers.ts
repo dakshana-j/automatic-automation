@@ -196,17 +196,14 @@ export async function testSuggestionChip(
   
   await page.waitForTimeout(1000);
   
-  // If "Scroll to bottom" button is present, click it thrice with 1 sec gap(until gap issue fix came)
+  // If "Scroll to bottom" button is present, keep clicking until it disappears
   try {
     const scrollButton = page.locator('button.scroll-button[aria-label="Scroll to bottom"]');
-    for (let s = 1; s <= 10; s++) {
-      if (await scrollButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await scrollButton.click({ timeout: 3000 });
-        await page.waitForTimeout(1000);
-        console.log(`📜 Clicked "Scroll to bottom" button (${s}/10)`);
-      } else {
-        break;
-      }
+    let s = 1;
+    while (await scrollButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await scrollButton.click({ timeout: 3000 });
+      await page.waitForTimeout(1000);
+      console.log(`📜 Clicked "Scroll to bottom" button (${s++})`);
     }
   } catch {
     console.log('📜 Scroll to bottom button not clickable, skipping');

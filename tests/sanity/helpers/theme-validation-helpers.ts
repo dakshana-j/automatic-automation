@@ -106,8 +106,8 @@ export async function reopenSettingsAfterThemeSwitch(
     await page.waitForTimeout(1000);
     
     // Click user initials
-    const userInitials = page.locator('[data-pw="user-initials"]');
-    await expectVisible(page, '[data-pw="user-initials"]');
+    const userInitials = page.locator('[data-pw="sidebar-v2-footer"]');
+    await expectVisible(page, '[data-pw="sidebar-v2-footer"]');
     await userInitials.click();
     await page.waitForTimeout(500);
     

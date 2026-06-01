@@ -13,7 +13,7 @@ async function navigateToDataSources(page: Page, device: AndroidDevice) {
     await wait(1000);
 
     // Click Settings
-    await page.locator('[testid="open-settings"]').click();
+    await page.locator('[testid="sidebar-v2-footer"]').click();
     await wait(1000);
 
     // Click Sources List
