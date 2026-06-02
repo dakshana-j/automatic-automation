@@ -322,8 +322,10 @@ export class AndroidDeviceManager implements IDeviceManager {
    */
   startKeepAwakeMonitor(): () => void {
     console.log('🔄 Starting background device keep-awake monitor...');
-    const refreshInterval = 120000;
+    const refreshInterval = 120000; // 2 minutes
+    const adbCheckInterval = 60000; // 1 minute
     let isMonitoring = true;
+    let lastAdbCheck = Date.now();
 
     const refreshKeepAwake = async () => {
       while (isMonitoring && this.device) {
@@ -333,6 +335,29 @@ export class AndroidDeviceManager implements IDeviceManager {
         } catch (error) {
           console.warn('⚠️ Failed to refresh keep-awake:', error);
         }
+
+        // Periodic ADB health check — reconnect if the server dropped
+        if (Date.now() - lastAdbCheck >= adbCheckInterval) {
+          lastAdbCheck = Date.now();
+          try {
+            execSync('adb get-state', { timeout: 5000, stdio: 'ignore' });
+          } catch {
+            console.warn('⚠️ ADB health check failed — attempting reconnect...');
+            try {
+              execSync('adb reconnect', { timeout: 8000, stdio: 'pipe' });
+              console.log('✅ ADB reconnect issued');
+            } catch (reconnectErr) {
+              console.warn('⚠️ ADB reconnect failed:', reconnectErr);
+              try {
+                execSync('adb kill-server && adb start-server', { timeout: 10000, stdio: 'pipe', shell: true });
+                console.log('✅ ADB server restarted');
+              } catch (restartErr) {
+                console.warn('⚠️ ADB server restart failed:', restartErr);
+              }
+            }
+          }
+        }
+
         await new Promise((resolve) => setTimeout(resolve, refreshInterval));
       }
     };
@@ -351,3 +376,16 @@ export class AndroidDeviceManager implements IDeviceManager {
 // Singleton instance
 export const androidDeviceManager = new AndroidDeviceManager();
 export default androidDeviceManager;
+
+// ── Global error handlers ──────────────────────────────────────────────────
+// Prevent ADB ETIMEDOUT / connection errors from crashing the Playwright worker.
+// Playwright will still report the test failure through its own error handling.
+process.on('uncaughtException', (error) => {
+  console.error('❌ Uncaught exception:', error);
+  // Do NOT call process.exit() — that kills the worker and suppresses proper error reporting.
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('❌ Unhandled rejection:', reason);
+  // Same — let Playwright handle teardown gracefully.
+});

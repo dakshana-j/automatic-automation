@@ -121,12 +121,12 @@ export async function validateSidebarFooterImage(page: Page): Promise<void> {
   console.log('  ✅ Sidebar opened');
 
   // 2. Validate footer components
-  // 2.1 User initials in footer
-  await expectVisible(page, '[data-pw="sidebar-v2-footer"]', 0, 10000);
-  console.log('  ✅ User initials visible in sidebar footer');
+  // 2.1 sidebar-v2-user-initials trigger button
+  await expectVisible(page, '[data-pw="sidebar-v2-user-initials"]', 0, 10000);
+  console.log('  ✅ Sidebar footer (user initials / settings trigger) visible');
 
-  // 2. User name in footer
-  await expectVisible(page, '[data-pw="user-name"]', 0, 5000);
+  // 2.2 User name in footer
+  await expectVisible(page, '[data-pw="sidebar-v2-user-name"]', 0, 5000);
   console.log('  ✅ User name visible in sidebar footer');
 
   // 3. sidebar-v2-footer trigger button

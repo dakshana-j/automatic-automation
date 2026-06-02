@@ -166,10 +166,10 @@ export const AppLocators = {
     sidebarHeader: tid('sidebar-header-text'),
 
     // User initials (opens settings)
-    userInitials: pw('sidebar-v2-footer'),
+    userInitials: pw('sidebar-v2-user-initials'),
 
     // Alternate: testid version
-    userInitialsTestId: tid('sidebar-v2-footer'),
+    userInitialsTestId: tid('sidebar-v2-user-initials'),
 
     // Chat history
     chatHistory: '.conversation-button',
