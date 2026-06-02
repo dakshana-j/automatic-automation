@@ -32,7 +32,7 @@ export async function navigateBackToDataSources(page: Page, device: AndroidDevic
         await wait(1000);
         await page.locator('[testid="settings-back-button"]').click({ timeout: 2000 });
         await wait(1000);
-        await page.locator('[data-pw="sidebar-close"]').click({ timeout: 2000 });
+        await page.locator('[data-pw="sidebar-v2-toggle"]').click({ timeout: 2000 });
         await wait(1000);
     } catch {
         // Maybe we are already there or structure is different?
@@ -41,7 +41,7 @@ export async function navigateBackToDataSources(page: Page, device: AndroidDevic
         try {
             await page.locator('[data-pw="v2-merchant-initial"]').click();
             await wait(1000);
-            await page.locator('[testid="open-settings"]').click();
+            await page.locator('[testid="sidebar-v2-footer"]').click();
             await wait(1000);
             await page.locator('[testid="open-sources-list"]').click();
         } catch (e) {
@@ -192,7 +192,7 @@ export async function validateUI(page: Page, device: AndroidDevice) {
     // Navigate to settings -> sources
     await page.locator('[data-pw="v2-merchant-initial"]').click();
     await wait(2000);
-    await page.locator('[testid="open-settings"]').click();
+    await page.locator('[testid="sidebar-v2-footer"]').click();
     await wait(1000);
 
     await verifyElement(page, '[testid="source-count"]', 'Source Count');
@@ -335,7 +335,7 @@ export async function setupShopifyDataSource(page: Page, device: AndroidDevice) 
     await wait(8000);
 
     // If not auto-redirected, handle Shopify login
-    const redirectedHome = await page.locator('[data-pw="v2-merchant-initial"]').isVisible().catch(() => false);
+    const redirectedHome = await page.locator('[data-pw="source-connected-Shopify"]').isVisible().catch(() => false);
     if (!redirectedHome) {
         console.log('🔐 Shopify login screen detected, handling auth...');
 
@@ -387,16 +387,6 @@ export async function setupShopifyDataSource(page: Page, device: AndroidDevice) 
     console.log('🔄 Ensuring app is in foreground...');
     await device.shell('am start -n in.juspay.lighthouse.beta/.MainActivity').catch(() => { });
     await wait(3000);
-
-    // After OAuth redirect lands on home screen, navigate back to data sources
-    // to verify the connection was established
-    console.log('🔄 Navigating back to Data Sources to verify Shopify connection...');
-    await page.locator('[data-pw="v2-merchant-initial"]').click();
-    await wait(1000);
-    await page.locator('[testid="open-settings"]').click();
-    await wait(1000);
-    await page.locator('[testid="open-sources-list"]').click();
-    await wait(2000);
 
     // Verify Shopify is now connected
     await verifyElement(page, '[data-pw="source-name-Shopify"]', 'Shopify Source Connected', 2000);

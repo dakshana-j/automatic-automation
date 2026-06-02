@@ -66,7 +66,7 @@ export async function validateSidebarOpen(driver: Browser): Promise<void> {
   // Also try data-pw version of user initials
   let userInitialsPwVisible = await isVisible(driver, AppLocators.sidebar.userInitials);
 
-  // Also try open-settings as sidebar indicator
+  // Also try sidebar-v2-footer as sidebar indicator
   let openSettingsVisible = await isVisible(driver, AppLocators.sidebar.openSettings);
   let openSettingsPwVisible = await isVisible(driver, AppLocators.sidebar.openSettingsDataPw);
 

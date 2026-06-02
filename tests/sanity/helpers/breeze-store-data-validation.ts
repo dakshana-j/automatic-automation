@@ -57,14 +57,14 @@ export async function validateHomeScreen(
 export async function validateSidebarOpen(page: Page): Promise<void> {
   console.log('\n📋 Validating sidebar is open...');
 
-  await expectVisible(page, '[data-pw="sidebar-close"]');
-  console.log('✅ Sidebar close button visible');
+  await expectVisible(page, '[data-pw="sidebar-v2-toggle"]');
+  console.log('✅ Sidebar toggle visible');
 
-  await expectVisible(page, '[testid="sidebar-header-text"]');
-  console.log('✅ Sidebar header visible');
+  await expectVisible(page, '[testid="sidebar-v2-logo"]');
+  console.log('✅ Sidebar logo visible');
 
-  await expectVisible(page, '[testid="user-initials"]');
-  console.log('✅ User initials visible');
+  await expectVisible(page, '[testid="sidebar-v2-footer"]');
+  console.log('✅ Sidebar footer visible');
 }
 
 /**
@@ -109,25 +109,58 @@ export async function validateMetricCards(page: Page): Promise<void> {
  * @param page - WebView Page
  */
 export async function validateChatHistory(page: Page): Promise<void> {
-  console.log('\n📜 Validating chat history...');
-  await expectVisible(page, '[data-pw="sidebar-close"]');
-  // await expect(page.locator('[data-pw="sidebar-header-text"]').nth(1)).toBeVisible();
-  // await expect(page.locator('[data-pw="sidebar-header-text"]').nth(1)).toContainText("Chat history");
+  console.log('\n📜 Validating chat history sidebar...');
 
-  const conversations = page.locator('.conversation-button, [testid="conversation-item"]');
+  // ── Sidebar outer container ──────────────────────────────────────────
+  await expectVisible(page, '[data-pw="sidebar-v2-outer"]');
+  console.log('  ✅ Sidebar outer container visible');
+
+  // ── Nav buttons ──────────────────────────────────────────────────────
+  await expectVisible(page, '[data-pw="sidebar-v2-new-chat"]');
+  console.log('  ✅ New Chat button visible');
+
+  await expectVisible(page, '[data-pw="sidebar-v2-nav-chats"]');
+  console.log('  ✅ Chats nav button visible');
+
+  await expectVisible(page, '[data-pw="sidebar-v2-nav-reports"]');
+  console.log('  ✅ Reports nav button visible');
+
+  await expectVisible(page, '[data-pw="sidebar-v2-nav-signals"]');
+  console.log('  ✅ Signals nav button visible');
+
+  // ── Chat history section ─────────────────────────────────────────────
+  await expectVisible(page, '[data-pw="sidebar-v2-outer-history"]');
+  console.log('  ✅ Chat history section visible');
+
+  const conversations = page.locator('[data-pw="sidebar-v2-outer-conversation"]');
   const count = await conversations.count();
 
   if (count > 0) {
-    console.log(`✅ Found ${count} conversation(s) in history`);
+    console.log(`  ✅ Found ${count} conversation(s) in history`);
+
+    // Validate each conversation item has non-empty text
+    for (let i = 0; i < Math.min(count, 5); i++) {
+      const text = await conversations.nth(i).textContent();
+      if (!text || text.trim().length === 0) {
+        throw new Error(`Conversation item ${i} has empty text`);
+      }
+      console.log(`  ✅ Conversation ${i + 1}: "${text.trim().substring(0, 50)}"`);
+    }
 
     // Click first conversation to verify it opens
     await conversations.first().click();
     await page.waitForTimeout(3500);
-    console.log('✅ Opened latest conversation');
+    console.log('  ✅ Opened latest conversation');
+
     await expectVisible(page, '[data-pw="ai-chat-header-back-button"]');
+    console.log('  ✅ Chat header back button visible');
+
     await expectVisible(page, '[data-pw="ai-chat-header"]');
+    console.log('  ✅ Chat header visible');
+
     await expectVisible(page, '[data-pw="ask-follow-up-questions"]');
     await expectEnabled(page, '[data-pw="ask-follow-up-questions"]');
+    console.log('  ✅ Ask AI input visible and enabled');
 
     // Verify chat has AI response content (not empty)
     const aiResponses = page.locator('[data-pw="ai-chat-message-assistant"]');
@@ -135,8 +168,8 @@ export async function validateChatHistory(page: Page): Promise<void> {
     if (responseCount > 0) {
       const responseText = await aiResponses.last().innerText();
       if (responseText && responseText.trim().length > 0) {
-        console.log(`✅ Chat has ${responseCount} AI response(s) with content`);
-        console.log(`📄 Response preview: "${responseText.substring(0, 80)}..."`);
+        console.log(`  ✅ Chat has ${responseCount} AI response(s) with content`);
+        console.log(`  📄 Response preview: "${responseText.substring(0, 80)}..."`);
       } else {
         throw new Error('Chat history response is empty');
       }
@@ -144,7 +177,7 @@ export async function validateChatHistory(page: Page): Promise<void> {
       throw new Error('No AI responses found in chat history');
     }
   } else {
-    console.log('⚠️ No chat history found');
+    console.log('  ⚠️ No chat history found');
   }
 }
 

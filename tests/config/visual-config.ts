@@ -144,7 +144,7 @@ export const visualThresholds: Record<string, VisualThreshold> = {
     enabled:          true,
     maskSelectors: [
       '[data-pw="v2-merchant-initial"]',
-      '[data-pw="user-initials"]',
+      '[data-pw="sidebar-v2-footer"]',
       // Chat history entries are dynamic
       '[data-pw="chat-history-list"]',
     ],
@@ -163,7 +163,7 @@ export const visualThresholds: Record<string, VisualThreshold> = {
       // Merchant and store info vary per config
       '[data-pw="merchant-info-value"]',
       '[data-pw="store-info-value"]',
-      '[data-pw="user-initials"]',
+      '[data-pw="sidebar-v2-footer"]',
     ],
   },
 
@@ -211,7 +211,7 @@ export const visualThresholds: Record<string, VisualThreshold> = {
       '[data-pw="chat-history-list"]',
       '[data-pw="chat-history-item"]',
       '[data-pw="v2-merchant-initial"]',
-      '[data-pw="user-initials"]',
+      '[data-pw="sidebar-v2-footer"]',
     ],
   },
 

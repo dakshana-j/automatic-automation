@@ -154,7 +154,7 @@ test.describe("Zero Data + Demo Mode Flow", () => {
 
     // Click settings button
     console.log("⚙️ Opening settings...");
-    const settingsButton = page.locator('[testid="open-settings"]');
+    const settingsButton = page.locator('[testid="sidebar-v2-footer"]');
     await expect(settingsButton).toBeVisible({ timeout: 5000 });
     await settingsButton.click();
     await page.waitForTimeout(2000);

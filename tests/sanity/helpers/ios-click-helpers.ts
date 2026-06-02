@@ -56,7 +56,7 @@ export async function openSidebarAndSettings(page: any): Promise<void> {
   console.log('\n📂 Opening sidebar for merchant/shop navigation...');
 
   await waitAndClick(page, '[data-pw="v2-merchant-initial"]', 15000);
-  await waitAndClick(page, '[testid="open-settings"]', 10000);
+  await waitAndClick(page, '[testid="sidebar-v2-footer"]', 10000);
   // Confirm settings panel is open by waiting for the logout row
   if (isIOS) {
     await page.waitForSelector('[testid="logout"]', { timeout: 10000 });

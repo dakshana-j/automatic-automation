@@ -58,6 +58,12 @@ export async function visualCheckpoint(
   testInfo?: TestInfo,
   overrides: Partial<ComparisonOptions> = {}
 ): Promise<void> {
+  // Allow quick opt-out via SKIP_VISUAL=true (e.g. in sanity scripts)
+  if (process.env.SKIP_VISUAL === 'true') {
+    console.log(`\n⏭️  Visual checkpoint skipped (SKIP_VISUAL): ${baselineName}`);
+    return;
+  }
+
   // Visual comparison is Android-only — the iOS Page proxy uses WebdriverIO
   // screenshots which are not compatible with the sharp/pixelmatch pipeline.
   if (PLATFORM === 'ios') {

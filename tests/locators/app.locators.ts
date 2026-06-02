@@ -160,16 +160,16 @@ export const AppLocators = {
     toggleSidebar: pw('toggle-sidebar'),
 
     // Close sidebar button
-    closeSidebar: pw('sidebar-close'),
+    closeSidebar: pw('sidebar-v2-toggle'),
 
     // Sidebar header
     sidebarHeader: tid('sidebar-header-text'),
 
     // User initials (opens settings)
-    userInitials: pw('user-initials'),
+    userInitials: pw('sidebar-v2-footer'),
 
     // Alternate: testid version
-    userInitialsTestId: tid('user-initials'),
+    userInitialsTestId: tid('sidebar-v2-footer'),
 
     // Chat history
     chatHistory: '.conversation-button',
@@ -177,8 +177,8 @@ export const AppLocators = {
     noChats: 'text=No chats to show',
 
     // Settings button (testid version)
-    openSettings: tid('open-settings'),
-    openSettingsDataPw: pw('open-settings'),
+    openSettings: tid('sidebar-v2-footer'),
+    openSettingsDataPw: pw('sidebar-v2-footer'),
   },
 
   // ═══════════════════════════════════════════════════════════════════════════

@@ -47,7 +47,7 @@ test.describe('Logout Tests', () => {
 
     // Open settings
     console.log('⚙️ Opening settings...');
-    await page.locator('[testid="open-settings"]').click();
+    await page.locator('[testid="sidebar-v2-footer"]').click();
     await deviceManager.wait(2000);
     console.log('✅ Settings opened');
 

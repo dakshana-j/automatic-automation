@@ -167,7 +167,7 @@ async function selectTheme(page: Page, theme: 'classy' | 'breezy'): Promise<void
 async function verifyClassyUI(page: Page): Promise<void> {
   await page.locator('[data-pw="settings-back-button"]').click();
   await page.waitForTimeout(1000);
-  // await page.locator('[data-pw="sidebar-close"]').first().click();
+  // await page.locator('[data-pw="sidebar-v2-toggle"]').first().click();
   
   await expectVisible(page, '[data-pw="Total sales-main-container"]');
   console.log('  ✅ Classy UI verified');
@@ -189,14 +189,14 @@ async function verifyBreezyUI(page: Page): Promise<void> {
     console.log('  ℹ️ Settings back button not visible');
   }
   
-  // Close sidebar - try sidebar-close
+  // Close sidebar - try sidebar-v2-toggle
   console.log('  🔄 Attempting to close sidebar...');
   
-  // const closeSidebar = page.locator('[data-pw="sidebar-close"]').first();
+  // const closeSidebar = page.locator('[data-pw="sidebar-v2-toggle"]').first();
   // if (await closeSidebar.isVisible()) {
   //   await closeSidebar.click();
   //   await page.waitForTimeout(1000);
-  //   console.log('  ✅ Sidebar closed via sidebar-close first()');
+  //   console.log('  ✅ Sidebar closed via sidebar-v2-toggle first()');
   // }
   
   // Now verify Breezy UI
@@ -218,7 +218,7 @@ async function reopenSettingsV1Flow(page: Page): Promise<void> {
   await page.locator('button[data-pw="v2-merchant-initial"]').click();
   await page.waitForTimeout(1000);
   
-  await page.locator('[data-pw="user-initials"]').click();
+  await page.locator('[data-pw="sidebar-v2-footer"]').click();
   await page.waitForTimeout(500);
   
   // Verify settings heading — getByRole not available on iOS proxy; use evaluate fallback

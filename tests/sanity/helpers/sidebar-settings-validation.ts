@@ -103,7 +103,7 @@ export async function validateVibeSetting(page: Page): Promise<void> {
  * This validates that:
  * 1. User initials are visible in the sidebar footer
  * 2. User name is visible in the sidebar footer
- * 3. The open-settings trigger button is visible
+ * 3. The sidebar-v2-footer trigger button is visible
  * 4. The settings icon (Image component) renders without crashing
  * 
  * @param page - Playwright Page instance
@@ -122,16 +122,16 @@ export async function validateSidebarFooterImage(page: Page): Promise<void> {
 
   // 2. Validate footer components
   // 2.1 User initials in footer
-  await expectVisible(page, '[data-pw="user-initials"]', 0, 10000);
+  await expectVisible(page, '[data-pw="sidebar-v2-footer"]', 0, 10000);
   console.log('  ✅ User initials visible in sidebar footer');
 
   // 2. User name in footer
   await expectVisible(page, '[data-pw="user-name"]', 0, 5000);
   console.log('  ✅ User name visible in sidebar footer');
 
-  // 3. Open-settings trigger button
-  await expectVisible(page, '[data-pw="open-settings"]', 0, 5000);
-  console.log('  ✅ Open-settings trigger button visible');
+  // 3. sidebar-v2-footer trigger button
+  await expectVisible(page, '[data-pw="sidebar-v2-footer"]', 0, 5000);
+  console.log('  ✅ sidebar-v2-footer trigger button visible');
 
   // 4. Settings icon (Image component) — this is the crash point for BZ-2079
   try {
@@ -140,7 +140,7 @@ export async function validateSidebarFooterImage(page: Page): Promise<void> {
   } catch {
     // Fallback: check for img or svg inside the settings button via evaluate
     const hasFallback = await (page as any).evaluate(() => {
-      const btn = document.querySelector('[data-pw="open-settings"]');
+      const btn = document.querySelector('[data-pw="sidebar-v2-footer"]');
       return btn ? btn.querySelectorAll('img, svg').length > 0 : false;
     }) as boolean;
     if (!hasFallback) throw new Error('Sidebar footer settings icon (fallback img/svg) not found');
@@ -200,7 +200,7 @@ export async function validateHardwareBackButton(
   // Step 2: Open settings by clicking user initials in sidebar footer
   console.log('  ⚙️ Opening settings...');
   try {
-    const userInitials = page.locator('[data-pw="user-initials"]').first();
+    const userInitials = page.locator('[data-pw="sidebar-v2-footer"]').first();
     await userInitials.scrollIntoViewIfNeeded();
     await userInitials.click();
     await page.waitForTimeout(2000);
@@ -250,7 +250,7 @@ export async function validateHardwareBackButton(
       await page.waitForTimeout(2000);
       
       console.log('  ⚙️ Reopening settings...');
-      const userInitials = page.locator('[data-pw="user-initials"]').first();
+      const userInitials = page.locator('[data-pw="sidebar-v2-footer"]').first();
       await userInitials.scrollIntoViewIfNeeded();
       await userInitials.click();
       await page.waitForTimeout(2000);

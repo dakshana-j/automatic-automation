@@ -69,7 +69,7 @@ test.describe('Chat History Tests', () => {
     await verifyChatHistory(page, device, firstChatPrompts);
 
     // Close sidebar
-    await page.locator('[data-pw="sidebar-close"]').click();
+    await page.locator('[data-pw="sidebar-v2-toggle"]').click();
     await deviceManager.wait(1000);
 
     // SESSION 2
