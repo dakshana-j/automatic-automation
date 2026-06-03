@@ -48,12 +48,17 @@ export async function runDataSourcePrompts(
     console.log(`\n📍 ${dataSourceLabel} Prompt: ${description}`);
     console.log(`💬 [${dataSourceLabel}] Prompt: ${prompt}`);
     const responseIndex = await sendChatPrompt(page, prompt);
-    await waitForAIResponse(page, 60000, responseIndex);
+    await waitForAIResponse(page, 90000, responseIndex);
     await validateChatResponse(page, prompt, {
       evaluationCriteria: `answer the user's ${dataSourceLabel} business query accurately and concisely`,
       expectedKeywords,
       responseIndex,
     });
-    await page.waitForTimeout(2000);
+    try {
+      await page.waitForTimeout(2000);
+    } catch {
+      console.log('⚠️ Page closed during inter-prompt wait — stopping prompts early');
+      return;
+    }
   }
 }

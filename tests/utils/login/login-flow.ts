@@ -59,9 +59,12 @@ async function waitForManualOTPEntry(page: Page): Promise<void> {
   const startTime = Date.now();
 
   while (Date.now() - startTime < OTP_TIMEOUT) {
-    const loginVisible = await isVisible(page, '[data-pw="login-button"]');
-    if (!loginVisible) {
-      console.log('✅ Home screen detected - OTP entry successful!');
+    // After login, greet-hi changes from "Hey there!" to the merchant's actual name
+    const greetText = await (page as any).locator('[data-pw="greet-hi"]').first().textContent().catch(() => 'Hey there!');
+    const greeting = String(greetText ?? '').trim();
+    const isLoggedIn = greeting.length > 0 && !greeting.includes('Hey there!');
+    if (isLoggedIn) {
+      console.log(`✅ Home screen detected (greeting: "${greeting}") - OTP entry successful!`);
       return;
     }
     await wait(POLL_INTERVAL);
@@ -151,11 +154,11 @@ export async function runLoginFlow(
     await waitForManualOTPEntry(page);
   }
 
-  // Verify login succeeded
+  // Verify login succeeded: greet-hi should no longer say "Hey there!" after login
   await wait(3000);
-  const loginStillVisible = await isVisible(page, '[data-pw="login-button"]');
-  if (loginStillVisible) {
-    throw new Error('⚠️ Login button still visible — login may not have completed');
+  const greetText = await (page as any).locator('[data-pw="greet-hi"]').first().textContent().catch(() => 'Hey there!');
+  if (!greetText || String(greetText).includes('Hey there!')) {
+    throw new Error(`⚠️ Still showing demo greeting "${String(greetText).trim()}" — login may not have completed`);
   }
 
   await wait(2000);

@@ -296,11 +296,20 @@ export async function setupGoogleDataSource(page: Page, device: AndroidDevice) {
     if (!clicked) clicked = await clickText(device, accountName);
     if (!clicked) throw new Error(`Account ${accountEmail} not found`);
     
-    // Step 2: Wait for and click Continue
+    // Step 2: Wait for and click Continue (use last if multiple present)
     console.log('🔄 Continue...');
     await waitForElement(device, 'Continue');
-    await clickText(device, 'Continue');
-    
+    await clickText(device, 'Continue', true);
+
+    // Step 2b: Some devices show a second Continue screen before Allow
+    console.log('🔄 Checking for second Continue screen...');
+    await wait(2000);
+    const secondContinue = await clickText(device, 'Continue', true);
+    if (secondContinue) {
+        console.log('✅ Clicked second Continue screen');
+        await wait(1000);
+    }
+
     // Step 3: Wait for and click Allow
     console.log('🔄 Allow...');
     await waitForElement(device, 'Allow');
@@ -403,10 +412,10 @@ export async function setupMetaDataSource(page: Page, device: AndroidDevice) {
 
     // Helper to try both "Continue" and "Reconnect" buttons
     async function tryReconnectOrContinue(): Promise<boolean> {
-        let clicked = await clickText(device, 'Continue');
+        let clicked = await clickText(device, 'Continue', true);
         if (!clicked) {
             console.log('   ⏳ "Continue" not found, trying "Reconnect"...');
-            clicked = await clickText(device, 'Reconnect');
+            clicked = await clickText(device, 'Reconnect', true);
         }
         return clicked;
     }
@@ -461,6 +470,17 @@ export async function setupMetaDataSource(page: Page, device: AndroidDevice) {
         }
 
         console.log('🔑 Entering password...');
+        // Dismiss keyboard by tapping top of screen (same as password popup dismissal)
+        console.log('   🔄 Dismissing keyboard before password field...');
+        const sizeOutput2 = (await device.shell('wm size')).toString();
+        const sizeMatch2 = sizeOutput2.match(/(\d+)x(\d+)/);
+        const screenWidth2 = sizeMatch2 ? parseInt(sizeMatch2[1]) : 1080;
+        const tapX2 = Math.floor(screenWidth2 / 2);
+        // Tap between center and top (~25% from top) to dismiss keyboard safely
+        const tapY2 = Math.floor(parseInt(sizeMatch2?.[2] ?? '2392') * 0.25);
+        await device.shell(`input tap ${tapX2} ${tapY2}`);
+        await wait(300);
+
         await waitForElement(device, 'Password', 'm_login_password');
         const passwordFieldClicked = await clickText(device, 'Password', false, 'm_login_password');
 

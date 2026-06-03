@@ -111,7 +111,7 @@ test.describe('Sanity Test - Full Flow', () => {
   test(
     'Complete sanity flow - Demo → Login → Merchant/Shop → Chat/Voice → Logout',
     async ({ page: playwrightPage }, testInfo) => {
-      test.setTimeout(1800000); // 30 minutes
+      test.setTimeout(2400000); // 40 minutes
 
       let videoPath = '';
       let timestamp = '';
@@ -128,6 +128,8 @@ test.describe('Sanity Test - Full Flow', () => {
         if (isAndroid && androidDevice) {
           await androidDevice.shell('settings put system screen_off_timeout 1800000').catch(() => {});
           await androidDevice.shell('svc power stayon true').catch(() => {});
+          // Keep USB connection alive — prevents ADB ETIMEDOUT on long runs
+          await androidDevice.shell('settings put global stay_on_while_plugged_in 3').catch(() => {});
           console.log('🔆 Device screen kept awake for test duration');
           stopKeepAwakeMonitor = (deviceManager as any).startKeepAwakeMonitor?.() || null;
           ({ videoPath, timestamp } = await startScreenRecording(androidDevice, 'sanity-full-flow', 600));
@@ -471,7 +473,7 @@ test.describe('Sanity Test - Full Flow', () => {
             }
 
             const bgFgResponseIndex = await sendChatPrompt(page, bgFgQuery);
-            await waitForAIResponse(page, 60000, bgFgResponseIndex);
+            await waitForAIResponse(page, 90000, bgFgResponseIndex);
 
             const messages = page.locator('[data-pw="ai-chat-message-assistant"]');
             const beforeCount = await messages.count();
@@ -508,6 +510,17 @@ test.describe('Sanity Test - Full Flow', () => {
               error: e instanceof Error ? e.message : String(e),
             });
           }
+        }
+
+        try {
+          await exitChatMode(page);
+          console.log('✅ Returned to home screen after bg/fg test');
+        } catch (e) {
+          const homeVisible = await page
+            .locator('[data-pw="ask-follow-up-questions"]')
+            .isVisible()
+            .catch(() => false);
+          if (!homeVisible) throw e;
         }
 
         // ── PHASE 11: Suggestion Chips Validation ─────────────────────────

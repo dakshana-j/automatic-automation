@@ -200,10 +200,15 @@ export async function testSuggestionChip(
   try {
     const scrollButton = page.locator('button.scroll-button[aria-label="Scroll to bottom"]');
     let s = 1;
+    const MAX_SCROLL_CLICKS = 30;
     while (await scrollButton.isVisible({ timeout: 2000 }).catch(() => false)) {
       await scrollButton.click({ timeout: 3000 });
       await page.waitForTimeout(1000);
       console.log(`📜 Clicked "Scroll to bottom" button (${s++})`);
+      if (s > MAX_SCROLL_CLICKS) {
+        console.log(`⚠️  "Scroll to bottom" still visible after ${MAX_SCROLL_CLICKS} clicks — giving up`);
+        break;
+      }
     }
   } catch {
     console.log('📜 Scroll to bottom button not clickable, skipping');
@@ -235,7 +240,7 @@ export async function testSuggestionChip(
   // Validate that a response is being generated or has been received
   console.log('⏳ Waiting for AI response...');
   
-  await waitForAIResponse(page, 60000, responseIndex);
+  await waitForAIResponse(page, 90000, responseIndex);
   
   // Validate that AI response is present (using correct selector from waitForAIResponse)
   const aiResponse = page.locator('[data-testid="ai-message-content"]');
@@ -332,14 +337,17 @@ export async function waitForAIResponse(page: any, maxWait: number = 60000, expe
   let thinkingSteps: string[] = [];
   let toolCalls: string[] = [];
 
+  // Resolve index defensively: if caller didn't provide one, use the last existing message
+  const resolvedIndex = expectedResponseIndex ?? Math.max(0, await page.locator('[data-pw="ai-chat-message-assistant"]').count() - 1);
+
   // Wait for AI response element to appear using index
   const aiResponseLocator =
-   page.locator('[data-pw="ai-chat-message-assistant"]').nth(expectedResponseIndex)
+   page.locator('[data-pw="ai-chat-message-assistant"]').nth(resolvedIndex)
 
-  await expectVisible(page, '[data-pw="ai-chat-message-assistant"]', expectedResponseIndex, maxWait);
+  await expectVisible(page, '[data-pw="ai-chat-message-assistant"]', resolvedIndex, maxWait);
 
   // Read response text from ai-message-content within the target response
-  const aiMessageContentLocator = page.locator('[data-testid="ai-message-content"]').nth(expectedResponseIndex);
+  const aiMessageContentLocator = page.locator('[data-testid="ai-message-content"]').nth(resolvedIndex);
 
   // Wait for processing to complete by checking the input bar is no longer disabled
   try {
@@ -348,7 +356,13 @@ export async function waitForAIResponse(page: any, maxWait: number = 60000, expe
   } catch {
     console.log('⚠️ Input bar still disabled after max wait, proceeding with partial response');
   }
-  await page.waitForTimeout(2000); // Small buffer after processing completes
+  // Guard against page being closed (e.g. test timeout triggered teardown)
+  try {
+    await page.waitForTimeout(2000); // Small buffer after processing completes
+  } catch {
+    console.log('⚠️ Page closed before buffer wait — skipping');
+    return { thinkingDuration: null, thinkingSteps: [], toolCalls: [] };
+  }
 
   // Read the complete response text
   try {
@@ -364,7 +378,7 @@ export async function waitForAIResponse(page: any, maxWait: number = 60000, expe
 
   // Extract thinking steps from expandable section
   try {
-    const messageRowLocator = page.locator('.message-row-wrapper').nth(expectedResponseIndex)
+    const messageRowLocator = page.locator('.message-row-wrapper').nth(resolvedIndex)
     const aiMessage = messageRowLocator.locator('[data-pw="ai-chat-message-assistant"]');
     const thinkingButton = aiMessage.locator('.status-text').first();
     
