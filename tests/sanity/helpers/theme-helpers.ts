@@ -5,6 +5,18 @@
 
 import { Page, expect } from '@playwright/test';
 import { expectVisible } from './ios-safe-expect.js';
+import { clickElement } from '../../utils/element-helpers.js';
+
+async function evalVisible(page: Page, selector: string): Promise<boolean> {
+  return (page as any).evaluate((sel: string) => {
+    const el = document.querySelector(sel) as HTMLElement | null;
+    if (!el) return false;
+    const s = window.getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }, selector);
+}
 
 /**
  * Ensures Classy theme is active before running validations
@@ -12,51 +24,49 @@ import { expectVisible } from './ios-safe-expect.js';
  */
 export async function ensureClassyTheme(page: Page): Promise<void> {
   console.log('\n🎨 Ensuring Classy theme is active...');
-  
-  // Check if Classy UI is already visible
-  const classyContainer = page.locator('[data-pw="Total sales-main-container"]');
-  if (await classyContainer.isVisible()) {
+
+  if (await evalVisible(page, '[data-pw="Total sales-main-container"]')) {
     console.log('✅ Classy theme already active');
     return;
   }
-  
+
   console.log('🔄 Classy theme not detected, switching now...');
 
   await page.locator('[data-pw="v2-merchant-initial"]').click();
   await page.waitForTimeout(500);
   await page.locator('[data-pw="sidebar-v2-footer"]').nth(0).click();
   await page.waitForTimeout(500);
+
   // Open vibe modal
-  const vibeLabel = page.locator('[data-pw="vibe-label"]');
-  if (await vibeLabel.isVisible()) {
-    await vibeLabel.click();
+  const vibeLabelVisible = await evalVisible(page, '[data-pw="vibe-label"]');
+  if (vibeLabelVisible) {
+    await page.locator('[data-pw="vibe-label"]').click();
     await page.waitForTimeout(500);
   } else {
-    // Fallback: find Vibe button via evaluate (getByRole not available on iOS proxy)
     await (page as any).evaluate(() => {
       const btn = Array.from(document.querySelectorAll('button')).find(b => /^Vibe /i.test(b.innerText || b.textContent || ''));
       (btn as HTMLButtonElement | undefined)?.click();
     });
     await page.waitForTimeout(500);
   }
-  
+
   await expectVisible(page, '[data-pw="vibes-list"]');
   console.log('  🎨 Vibe modal opened');
-  
-  // Select Classy theme
-  const classyOption = page.locator('[data-pw="vibe-option-classy"]');
+
   await expectVisible(page, '[data-pw="vibe-option-classy"]');
-  
-  await classyOption.click();
+
+  // Click radio directly via JS to bypass CSS hidden input issue
+  await (page as any).evaluate(() => {
+    const radio = document.querySelector('[data-pw="vibe-option-classy"] [data-pw="vibe-radio-button"] input[type="radio"]') as HTMLElement | null;
+    radio?.click();
+  });
   await page.waitForTimeout(300);
-  
-  const selectBtn = page.locator('[data-pw="select-vibe-button"]');
-  await selectBtn.click();
-  await page.waitForTimeout(2000); // Wait for theme to apply
-  
+
+  await clickElement(page, '[data-pw="select-vibe-button"]');
+  await page.waitForTimeout(2000);
+
   console.log('  ✅ Classy theme selected');
-  
-  // Verify Classy UI is now active
+
   await expectVisible(page, '[data-pw="Total sales-main-container"]');
   console.log('✅ Successfully switched to Classy theme');
 }
@@ -65,14 +75,13 @@ export async function ensureClassyTheme(page: Page): Promise<void> {
  * Checks if Classy theme is currently active
  */
 export async function isClassyThemeActive(page: Page): Promise<boolean> {
-  const classyContainer = page.locator('[data-pw="Total sales-main-container"]');
-  return await classyContainer.isVisible();
+  return evalVisible(page, '[data-pw="Total sales-main-container"]');
 }
 
 /**
  * Checks if Breezy theme is currently active
  */
 export async function isBreezyThemeActive(page: Page): Promise<boolean> {
-  const breezyWrapper = page.locator('[data-pw="v2-dandelion-wrapper"]');
-  return await breezyWrapper.isVisible();
+  return evalVisible(page, '[data-pw="v2-dandelion-wrapper"]');
 }
+

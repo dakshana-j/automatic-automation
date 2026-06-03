@@ -38,7 +38,7 @@ import { WarningTracker } from '../utils/warning-tracker.js';
 
 import { openDataSourcesFromSettings } from './helpers/merchant-shop-helpers.js';
 import { navigateToHomeScreen } from './helpers/demo-mode-helpers.js';
-import { ensureMetaConnected } from './helpers/meta-connection.js';
+import { ensureMetaConnected } from '../utils/playwright-helpers/data-sources.js';
 import { runMetaAdsCreativeScenario, getScenarios } from './helpers/meta-ads-creative-helpers.js';
 
 import { TestReporter, cleanTestResults } from '../utils/test-reporter.js';

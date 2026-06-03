@@ -7,6 +7,7 @@
 import { expectVisible, expectEnabled } from './ios-safe-expect.js';
 import { createToolDetector } from '../../utils/tool-detector';
 import sanityPromptsData from '../../data/chat-prompts.json' with { type: 'json' };
+import { clickElement } from '../../utils/element-helpers.js';
 
 /**
  * Map of chart prompts to expected data-pw selectors
@@ -218,9 +219,15 @@ export async function testSuggestionChip(
   const chip = page.locator(chipSelector);
   const chipText = await chip.innerText();
   console.log(`📝 Chip text: "${chipText}"`);
-  
-  // Click the suggestion chip
-  await chip.click();
+
+  // Click the suggestion chip — target the inner <button> since the Svelte onclick
+  // is on the Button component, not the wrapper div that carries data-pw
+  await (page as any).evaluate((sel: string) => {
+    const wrapper = document.querySelector(sel);
+    const btn = wrapper?.querySelector('button');
+    ((btn ?? wrapper) as HTMLElement | null)?.click();
+  }, chipSelector);
+  await page.waitForTimeout(2000);
   console.log(`✅ Clicked suggestion chip ${chipIndex + 1}`);
   
   // Validate chat mode UI is visible
@@ -250,7 +257,7 @@ export async function testSuggestionChip(
   
   // Get the response text for logging
   if (responseCount > 0) {
-    const lastResponse = aiResponse.last();
+    const lastResponse = aiResponse.nth(responseCount - 1);
     const responseText = await lastResponse.innerText();
     console.log(`📄 Response preview: "${responseText.substring(0, 100)}..."`);
   }
@@ -378,43 +385,29 @@ export async function waitForAIResponse(page: any, maxWait: number = 60000, expe
 
   // Extract thinking steps from expandable section
   try {
-    const messageRowLocator = page.locator('.message-row-wrapper').nth(resolvedIndex)
-    const aiMessage = messageRowLocator.locator('[data-pw="ai-chat-message-assistant"]');
-    const thinkingButton = aiMessage.locator('.status-text').first();
-    
+    // Use flat selectors — chained .locator() is not supported on iOS proxy
+    const thinkingButton = page.locator('.message-row-wrapper .status-text').nth(resolvedIndex);
+
     if (await thinkingButton.isVisible()) {
       console.log('🤔 Thinking button detected - clicking to reveal tools...');
       const isExpanded = await thinkingButton.getAttribute('aria-expanded');
-      
-      // Click to expand and reveal tools
+
       if (isExpanded !== 'true') {
         console.log('👆 Clicking thinking button to expand...');
         await thinkingButton.click();
         console.log('✅ Thinking panel expanded');
-        await page.waitForTimeout(500); // Give time for panel to expand
+        await page.waitForTimeout(500);
       }
-      
-      // Extract thinking steps
-      const stepElements = aiMessage.locator('.steps-list li');
+
+      // Extract thinking steps using flat selector
+      const stepElements = page.locator('.message-row-wrapper .steps-list li');
       const count = await stepElements.count();
       console.log(`📋 Found ${count} thinking step(s)`);
-      
+
       for (let i = 0; i < count; i++) {
         const stepText = await stepElements.nth(i).textContent();
         if (stepText) thinkingSteps.push(stepText.trim());
       }
-      
-      // Extract tools from the thinking panel
-      const extractedTools = await extractToolsFromThinkingPanel(page, aiMessage);
-      if (extractedTools.length > 0) {
-        console.log(`🔧 Extracted ${extractedTools.length} tool(s) from thinking panel`);
-      }
-      
-      // Keep panel expanded for visibility
-      // If you want to collapse it again, uncomment the next lines:
-      // if (isExpanded !== 'true') {
-      //   await thinkingButton.click();
-      // }
     } else {
       console.log('ℹ️  No thinking button detected in this response');
     }

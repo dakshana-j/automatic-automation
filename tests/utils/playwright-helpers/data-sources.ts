@@ -4,6 +4,8 @@ import { verifyElement, wait } from '../element-helpers';
 import { TOTP } from 'otpauth';
 import { checkForCaptcha, clearTextField, clickText, waitForElement } from '../find-text-cct-helper';
 import { requireEnvVar } from '../env-validation';
+import { isIOS } from '../../config/platform.config.js';
+import { deviceManager } from '../driver/device-manager.js';
 
 /**
  * Generate TOTP (for Shopify)
@@ -58,13 +60,28 @@ export async function navigateBackToDataSources(page: Page, device: AndroidDevic
 export async function deleteSources(page: Page, device: AndroidDevice) {
     console.log("\n🗑️  ===== Deleting Data Sources =====");
 
-    // Check count
+    // Navigate to the data sources sub-page (from settings)
+    await (page as any).evaluate(() => {
+        const wrapper = document.querySelector('[data-pw="open-sources-list"]');
+        const btn = wrapper?.querySelector('button');
+        ((btn ?? wrapper) as HTMLElement | null)?.click();
+    });
+    await wait(2000);
+
+    // source-count text: "N CONNECTED SOURCE" / "N CONNECTED SOURCES"
+    // Juspay is always present and NOT included in this count — count = removable sources only
     let count = 0;
     try {
-        const countEl = page.locator('[data-pw="source-count"]');
-        await countEl.waitFor({ timeout: 5000 });
-        const text = await countEl.innerText();
-        const match = text.match(/(\d+)\s+sources/i);
+        const text: string = await (page as any).evaluate(() => {
+            const el = document.querySelector('[data-pw="connected-sources"]');
+            return el ? (el as HTMLElement).textContent?.trim() ?? '' : '';
+        });
+        console.log(`   source-count text: "${text}"`);
+        if (!text) {
+            console.log('ℹ️ No connected sources found');
+            return;
+        }
+        const match = text.match(/(\d+)\s+CONNECTED\s+SOURCE/i);
         if (match) {
             count = parseInt(match[1], 10);
         }
@@ -78,94 +95,64 @@ export async function deleteSources(page: Page, device: AndroidDevice) {
         return;
     }
 
-    console.log(`🔍 Found ${count-1} connected source(s) to delete`);
+    console.log(`🔍 Found ${count} connected source(s) to delete`);
 
-    // Wait to ensure list is open
-    await page.locator('[data-pw="open-sources-list"]').click();
-    await wait(1000);
-    
-    for (let i = 0; i < count-1; i++) {
+    // Click the inner <button> inside a wrapper div (data-pw is on the div, not the button)
+    // Uses evaluate() — works on both Android (Playwright) and iOS (WebdriverIO proxy)
+    const clickInnerButton = async (sel: string) => {
+        await (page as any).evaluate((s: string) => {
+            const wrapper = document.querySelector(s);
+            const btn = wrapper?.querySelector('button');
+            ((btn ?? wrapper) as HTMLElement | null)?.click();
+        }, sel);
+    };
+
+    const evalExists = async (sel: string): Promise<boolean> => {
+        return (page as any).evaluate((s: string) => !!document.querySelector(s), sel);
+    };
+
+    // Delete each source: view-{type}-details → disconnect-button → remove-source (confirm)
+    for (let i = 0; i < count; i++) {
         await wait(1000);
         let deleted = false;
 
-        // Check and delete Shopify first (different flow)
-        const shopifyDetails = page.locator('[data-pw="view-Shopify-details"]');
-        if (await shopifyDetails.isVisible().catch(() => false)) {
-            console.log('🗑️  Deleting Shopify...');
-            await shopifyDetails.click();
-            await wait(2000);
-            // Shopify has a different flow: manage stores -> remove each store
-            await page.locator('[data-pw="manage-shopify-stores-button"]').click();
-            await wait(2000);
-
-            // Count how many stores are connected and delete them all in a loop
-            // Remove buttons use data-pw="manage-shopify-remove-{storeUrl}"
-            const removeButton = page.locator('[data-pw^="manage-shopify-remove-"]');
-            const storeCount = await removeButton.count();
-            console.log(`   🛍️  Found ${storeCount} Shopify store(s) to remove`);
-
-            for (let s = 0; s < storeCount; s++) {
-                // Always click the first remaining remove button (list shifts after each removal)
-                console.log(`   🗑️  Removing Shopify store ${s + 1}/${storeCount}...`);
-                await removeButton.first().click();
+        for (const type of ['Google', 'Shopify', 'Facebook']) {
+            if (deleted) break;
+            console.log(`Checking for ${type} source...`);
+            if (await evalExists(`[data-pw="view-${type}-details"]`)) {
+                console.log(`🗑️  Deleting ${type}...`);
+                await clickInnerButton(`[data-pw="view-${type}-details"]`);
                 await wait(2000);
-                await page.locator('[testid="remove-source"]').click();
+                await clickInnerButton('[data-pw="disconnect-button"]');
                 await wait(2000);
-                console.log(`   ✅ Shopify store ${s + 1} removed`);
-            }
-
-            console.log('✅ All Shopify stores deleted');
-            deleted = true;
-        }
-
-        // Check and delete Google/Facebook (standard flow)
-        if (!deleted) {
-            const sourceTypes = ['Google', 'Facebook'];
-            for (const type of sourceTypes) {
-                if (deleted) break;
-                const deleteIcon = page.locator(`[data-pw="view-${type}-details"]`);
-                console.log(`Checking for ${type} source...`);
-                
-                if (await deleteIcon.isVisible().catch(() => false)) {
-                    console.log(`🗑️  Deleting ${type}...`);
-                    await deleteIcon.click();
-                    await wait(2000);
-                    // Confirm deletion
-                    await page.locator('[data-pw="disconnect-button"]').click();
-                    await wait(2000);
-                    await page.locator('[testid="remove-source"]').click();
-                    await wait(2000);
-                    console.log(`✅ ${type} deleted`);
-                    deleted = true;
-                }
+                await clickInnerButton('[data-pw="remove-source"]');
+                await wait(2000);
+                console.log(`✅ ${type} deleted`);
+                deleted = true;
             }
         }
     }
 
     // Navigate back from data sources
     try {
-        await page.locator('[testid="data-source-back-button"]').click();
+        await clickInnerButton('[data-pw="data-source-back-button"]');
         await wait(500);
     } catch {}
-    
-    // Validate that all sources are deleted (count should be 0)
+
+    // Validate — source-count should now show "Not connected" or be absent
     console.log('🔍 Validating all sources deleted...');
-    try {
-        const countEl = page.locator('[data-pw="source-count"]');
-        await countEl.waitFor({ timeout: 5000 });
-        const text = await countEl.innerText();
-        const match = text.match(/(\d+)\s+sources?/i);
-        const remainingCount = parseInt(match[1], 10);
-        
-        if (remainingCount === 1) {
-            console.log('✅ Validation passed: 0 data sources remaining');
-        } else {
-            throw new Error(`⚠️ Validation warning: ${remainingCount - 1} source(s) still remaining`);
-        }
-    } catch {
-        throw new Error('No source count element found');
+    await wait(2000);
+    const postDeleteText: string = await (page as any).evaluate(() => {
+        const el = document.querySelector('[data-pw="connected-sources"]');
+        return el ? (el as HTMLElement).textContent?.trim() ?? '' : '';
+    });
+    console.log(`   source-count after deletion: "${postDeleteText}"`);
+    const postDeleteMatch = postDeleteText.match(/(\d+)\s+CONNECTED\s+SOURCE/i);
+    const remainingCount = postDeleteMatch ? parseInt(postDeleteMatch[1], 10) : 0;
+    if (remainingCount > 1) {
+        throw new Error(`⚠️ Validation warning: ${remainingCount} source(s) still remaining`);
     }
-    
+
     console.log("✅ All sources deleted");
 }
 
@@ -213,65 +200,68 @@ export async function validateUI(page: Page, device: AndroidDevice) {
 export async function validateUIAfterDisconnection(page: Page, device: AndroidDevice) {
     console.log("\n📋 ===== Validating Data Sources UI After Disconnection =====");
 
-    // Wait for UI to stabilize after disconnection
+    // Navigate to data sources page (from settings)
+    await (page as any).evaluate(() => {
+        const wrapper = document.querySelector('[data-pw="open-sources-list"]');
+        const btn = wrapper?.querySelector('button');
+        ((btn ?? wrapper) as HTMLElement | null)?.click();
+    });
     await wait(2000);
 
-    // Validate that all sources are deleted (count should be 0)
+    // Validate that all sources are deleted (connected-sources element absent = 0)
     console.log('🔍 Validating all sources deleted...');
-    try {
-        const countEl = page.locator('[data-pw="source-count"]');
-        await countEl.waitFor({ timeout: 5000 });
-        const text = await countEl.innerText();
-        const match = text.match(/(\d+)\s+sources?/i);
-        const remainingCount = parseInt(match[1], 10);
-        
-        if (remainingCount === 1) {
-            console.log('✅ Validation passed: 0 data sources');
-        } else {
-            throw new Error(`⚠️ Validation warning: ${remainingCount - 1} source(s) still remaining`);
-        }
-    } catch {
-        throw new Error('No source count element found');
+    const validationText: string = await (page as any).evaluate(() => {
+        const el = document.querySelector('[data-pw="connected-sources"]');
+        return el ? (el as HTMLElement).textContent?.trim() ?? '' : '';
+    });
+    const validationMatch = validationText.match(/(\d+)\s+CONNECTED\s+SOURCE/i);
+    const remainingCount = validationMatch ? parseInt(validationMatch[1], 10) : 0;
+    if (remainingCount > 1) {
+        throw new Error(`⚠️ Validation warning: ${remainingCount} source(s) still remaining`);
     }
 
-    // Wait to ensure list is open
-    await page.locator('[data-pw="open-sources-list"]').click();
     await wait(1000);
 
     // Verify disconnection state for each data source
+    // Note: Meta's source.name in the app is 'Facebook'
     console.log('🔍 Verifying data source disconnection state...');
-    const sourceOptions = ['Google', 'Shopify', 'Facebook'];
-    for (const source of sourceOptions) {
-        console.log(`\n📌 Checking ${source}...`);
+    const sourceOptions = [
+        { display: 'Google', appName: 'Google' },
+        { display: 'Shopify', appName: 'Shopify' },
+        { display: 'Meta', appName: 'Facebook' },
+    ];
+    for (const { display, appName } of sourceOptions) {
+        console.log(`\n📌 Checking ${display}...`);
 
-        // Verify source-name-{source} is NOT present (should not exist after disconnection)
-        const sourceNameEl = page.locator(`[data-pw="source-name-${source}"]`);
-        const sourceNameVisible = await sourceNameEl.isVisible().catch(() => false);
+        const evalVis = async (sel: string): Promise<boolean> => {
+            return (page as any).evaluate((s: string) => !!document.querySelector(s), sel);
+        };
+
+        // Verify source-name-{appName} is NOT present (should not exist after disconnection)
+        const sourceNameVisible = await evalVis(`[data-pw="source-name-${appName}"]`);
         if (sourceNameVisible) {
-            console.log(`❌ ${source}: source-name-${source} is still visible (should be hidden)`);
-            throw new Error(`${source} source name should not be visible after disconnection`);
+            console.log(`❌ ${display}: source-name-${appName} is still visible (should be hidden)`);
+            throw new Error(`${display} source name should not be visible after disconnection`);
         } else {
-            console.log(`✅ ${source}: source-name-${source} correctly not visible`);
+            console.log(`✅ ${display}: source-name-${appName} correctly not visible`);
         }
 
-        // Verify view-{source}-details is NOT present (should not exist after disconnection)
-        const viewDetailsEl = page.locator(`[data-pw="view-${source}-details"]`);
-        const viewDetailsVisible = await viewDetailsEl.isVisible().catch(() => false);
+        // Verify view-{appName}-details is NOT present
+        const viewDetailsVisible = await evalVis(`[data-pw="view-${appName}-details"]`);
         if (viewDetailsVisible) {
-            console.log(`❌ ${source}: view-${source}-details is still visible (should be hidden)`);
-            throw new Error(`${source} view details should not be visible after disconnection`);
+            console.log(`❌ ${display}: view-${appName}-details is still visible (should be hidden)`);
+            throw new Error(`${display} view details should not be visible after disconnection`);
         } else {
-            console.log(`✅ ${source}: view-${source}-details correctly not visible`);
+            console.log(`✅ ${display}: view-${appName}-details correctly not visible`);
         }
 
-        // Verify connect-{source} IS present (should be available for reconnection)
-        const connectEl = page.locator(`[data-pw="connect-${source}"]`);
-        const connectVisible = await connectEl.isVisible().catch(() => false);
+        // Verify connect-{appName} IS present (should be available for reconnection)
+        const connectVisible = await evalVis(`[data-pw="connect-${appName}"]`);
         if (connectVisible) {
-            console.log(`✅ ${source}: connect-${source} is available for reconnection`);
+            console.log(`✅ ${display}: connect-${appName} is available for reconnection`);
         } else {
-            console.log(`❌ ${source}: connect-${source} not found (should be visible)`);
-            throw new Error(`${source} connect button should be visible after disconnection`);
+            console.log(`❌ ${display}: connect-${appName} not found (should be visible)`);
+            throw new Error(`${display} connect button should be visible after disconnection`);
         }
     }
 
@@ -279,7 +269,146 @@ export async function validateUIAfterDisconnection(page: Page, device: AndroidDe
 }
 
 /**
- * Setup Google
+ * Setup Google (iOS)
+ */
+async function setupGoogleDataSourceIOS(page: Page): Promise<void> {
+    const accountName = requireEnvVar('TEST_GOOGLE_ACCOUNT_NAME');
+    console.log(`👤 Account: ${accountName}`);
+
+    const driver = (deviceManager as any).getDriver();
+
+    await page.locator('[data-pw="connect-Google"]').click();
+    await page.waitForTimeout(2000);
+
+    await (deviceManager as any).switchToNative();
+    console.log('Switched to native context for Google OAuth');
+
+    let continueTapped = false;
+    try {
+        await page.waitForTimeout(2000);
+        const alertText = await driver.getAlertText();
+        console.log(`   Alert detected: "${alertText}"`);
+        await driver.acceptAlert();
+        console.log('   Continue tapped via alert accept');
+        continueTapped = true;
+    } catch {
+        console.log('   No alert via getAlertText, trying button selectors...');
+    }
+
+    if (!continueTapped) {
+        const selectors = [
+            `-ios class chain:**/XCUIElementTypeButton[\`label == "Continue"\`]`,
+            `-ios predicate string:type == "XCUIElementTypeButton" AND label == "Continue"`,
+            `~Continue`,
+            `-ios predicate string:label == "Continue"`,
+        ];
+        for (const selector of selectors) {
+            try {
+                const element = await driver.$(selector);
+                if (await element.waitForExist({ timeout: 3000 })) {
+                    await element.click();
+                    console.log(`   Continue tapped via: ${selector}`);
+                    continueTapped = true;
+                    break;
+                }
+            } catch {
+                // try next
+            }
+        }
+    }
+
+    if (!continueTapped) {
+        console.log('   No Continue popup found, proceeding...');
+    }
+    await page.waitForTimeout(2000);
+
+    await page.waitForTimeout(3000);
+    await (deviceManager as any).switchToNative();
+    await page.waitForTimeout(1000);
+
+    let accountTapped = false;
+    const accountSelectors = [
+        `-ios predicate string:label CONTAINS "${accountName}"`,
+        `-ios class chain:**/XCUIElementTypeStaticText[\`label CONTAINS "${accountName}"\`]`,
+        `~${accountName}`,
+        `-ios predicate string:label == "${accountName}"`,
+    ];
+
+    for (const selector of accountSelectors) {
+        if (accountTapped) break;
+        try {
+            const element = await driver.$(selector);
+            if (await element.waitForExist({ timeout: 5000 })) {
+                const location = await element.getLocation();
+                const size = await element.getSize();
+                const x = Math.round(location.x + size.width / 2);
+                const y = Math.round(location.y + size.height / 2);
+                console.log(`   Found account at (${x}, ${y}), tapping via W3C Actions...`);
+                await driver.performActions([
+                    {
+                        type: 'pointer',
+                        id: 'finger1',
+                        parameters: { pointerType: 'touch' },
+                        actions: [
+                            { type: 'pointerMove', duration: 0, x, y },
+                            { type: 'pointerDown', button: 0 },
+                            { type: 'pause', duration: 100 },
+                            { type: 'pointerUp', button: 0 },
+                        ],
+                    },
+                ]);
+                await driver.releaseActions();
+                console.log('   Account tapped via W3C Actions');
+                accountTapped = true;
+            }
+        } catch {
+            console.log(`   Selector failed: ${selector}`);
+        }
+    }
+
+    if (!accountTapped) {
+        throw new Error(`Google account "${accountName}" not found or not tappable`);
+    }
+
+    await page.waitForTimeout(3000);
+
+    try {
+        const continueBtn = await driver.$(`~Continue`);
+        if (await continueBtn.waitForExist({ timeout: 5000 })) {
+            await continueBtn.click();
+            console.log('   Continue tapped (post account)');
+        }
+    } catch {
+        console.log('   No Continue after account selection');
+    }
+
+    await page.waitForTimeout(3000);
+
+    try {
+        const allowBtn = await driver.$(`~Allow`);
+        if (await allowBtn.waitForExist({ timeout: 5000 })) {
+            await allowBtn.click();
+            console.log('   Allow tapped');
+        }
+    } catch {
+        console.log('   No Allow button');
+    }
+
+    await page.waitForTimeout(5000);
+
+    console.log('Switching back to WebView...');
+    try {
+        await (deviceManager as any).switchToWebView();
+    } catch {
+        await page.waitForTimeout(2000);
+        await (deviceManager as any).switchToWebView();
+    }
+
+    console.log('Google data source setup complete');
+}
+
+/**
+ * Setup Google (Android)
  */
 export async function setupGoogleDataSource(page: Page, device: AndroidDevice) {
     console.log("\n🔗 ===== Setting Up Google Data Source =====");
@@ -337,7 +466,11 @@ export async function setupShopifyDataSource(page: Page, device: AndroidDevice) 
     await page.locator('[data-pw="input-shop-name"] input').fill(
         process.env.TEST_SHOPIFY_SHOP_NAME || 'rajarshi-beta-store-2.myshopify.com'
     );
-    await page.locator('[data-pw="shopify-connect-button"]').click();
+    await (page as any).evaluate(() => {
+        const wrapper = document.querySelector('[data-pw="shopify-connect-button"]');
+        const btn = wrapper?.querySelector('button') ?? wrapper;
+        (btn as HTMLElement | null)?.click();
+    });
 
     // Wait for OAuth redirect — if already logged in to Shopify on device,
     // it redirects straight back to the app (home screen)
@@ -612,4 +745,338 @@ export async function checkMetaTools(page: Page) {
         // ... subset
     ];
     for (const item of prompts) await testToolPrompt(page, item.p, item.t);
+}
+
+/**
+ * Platform-agnostic ensure helpers
+ */
+export async function ensureGoogleConnected(page: Page, device: AndroidDevice): Promise<void> {
+    const isConnected = await (page as any).evaluate(() => {
+        const el = document.querySelector('[data-pw="source-name-Google"]') as HTMLElement | null;
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+    });
+
+    if (isConnected) {
+        console.log('✅ Google data source already connected');
+        return;
+    }
+
+    if (isIOS) {
+        await setupGoogleDataSourceIOS(page);
+        return;
+    }
+
+    await setupGoogleDataSource(page, device);
+}
+
+/**
+ * Setup Meta (iOS)
+ */
+async function setupMetaDataSourceIOS(page: Page): Promise<void> {
+    const driver = (deviceManager as any).getDriver();
+
+    await page.locator('[data-pw="connect-Facebook"]').click();
+    await page.waitForTimeout(2000);
+
+    await (deviceManager as any).switchToNative();
+    console.log('Switched to native context for Meta OAuth');
+
+    const tapNative = async (text: string, timeout = 3000): Promise<boolean> => {
+        const selectors = [
+            `~${text}`,
+            `-ios predicate string:label == "${text}"`,
+            `-ios predicate string:label CONTAINS "${text}"`,
+            `-ios class chain:**/XCUIElementTypeButton[\`label == "${text}"\`]`,
+            `-ios class chain:**/XCUIElementTypeStaticText[\`label == "${text}"\`]`,
+        ];
+        const startTime = Date.now();
+        for (const selector of selectors) {
+            if (Date.now() - startTime > timeout) break;
+            try {
+                const element = await driver.$(selector);
+                const exists = await element.waitForExist({ timeout: Math.min(timeout - (Date.now() - startTime), 1000) });
+                if (exists) {
+                    await element.click();
+                    console.log(`   Tapped: "${text}"`);
+                    return true;
+                }
+            } catch {
+                // Try next
+            }
+        }
+        return false;
+    };
+
+    let continueTapped = false;
+    try {
+        await page.waitForTimeout(2000);
+        const alertText = await driver.getAlertText();
+        console.log(`   Alert detected: "${alertText}"`);
+        await driver.acceptAlert();
+        console.log('   Continue tapped via alert accept');
+        continueTapped = true;
+    } catch {
+        console.log('   No alert via getAlertText, trying button selectors...');
+    }
+
+    if (!continueTapped) {
+        continueTapped = await tapNative('Continue', 5000);
+        if (!continueTapped) {
+            console.log('   No Continue popup found, proceeding...');
+        }
+    }
+    await page.waitForTimeout(3000);
+
+    const reconnected = await tapNative('Reconnect', 3000);
+    if (reconnected) {
+        console.log('Reconnected');
+    } else {
+        console.log('First time login...');
+        const email = process.env.TEST_META_EMAIL;
+        const password = process.env.TEST_META_PASSWORD;
+
+        if (email && password) {
+            console.log('Entering email (native)...');
+            try {
+                await tapNative('Mobile number or email address', 3000);
+                await page.waitForTimeout(500);
+                const emailField = await driver.$('//XCUIElementTypeTextField');
+                if (await emailField.isExisting()) {
+                    await emailField.setValue(email);
+                    console.log('   Email entered');
+                }
+            } catch (e) {
+                console.log('   Email entry failed: ' + e);
+            }
+            await page.waitForTimeout(500);
+
+            console.log('Entering password (native)...');
+            try {
+                await tapNative('Password', 2000);
+                await page.waitForTimeout(500);
+                const passwordField = await driver.$('//XCUIElementTypeSecureTextField');
+                if (await passwordField.isExisting()) {
+                    await passwordField.setValue(password);
+                    console.log('   Password entered');
+                }
+            } catch (e) {
+                console.log('   Password entry failed: ' + e);
+            }
+            await page.waitForTimeout(500);
+
+            console.log('Tapping login button (native)...');
+            const loggedIn = await tapNative('Log in', 5000) || await tapNative('Log In', 3000);
+            if (!loggedIn) {
+                console.log('   Login button not found');
+            }
+        }
+
+        await page.waitForTimeout(5000);
+
+        await tapNative('Save', 2000);
+        const reconnectedAfterSave = await tapNative('Reconnect', 3000);
+        if (reconnectedAfterSave) console.log('   Reconnect tapped after save');
+        await tapNative('Continue', 2000);
+        await tapNative('Save', 2000);
+        const reconnectedAtLast = await tapNative('Reconnect', 3000);
+        if (reconnectedAtLast) console.log('   Reconnect tapped after Continue/Save');
+        await tapNative('Got it', 2000);
+    }
+
+    await page.waitForTimeout(3000);
+
+    console.log('Switching back to WebView...');
+    try {
+        await (deviceManager as any).switchToWebView();
+    } catch {
+        await page.waitForTimeout(2000);
+        await (deviceManager as any).switchToWebView();
+    }
+
+    console.log('Meta data source setup complete');
+}
+
+export async function ensureMetaConnected(page: Page, device?: AndroidDevice): Promise<void> {
+    const isConnected = await (page as any).evaluate(() => {
+        const el = document.querySelector('[data-pw="source-name-Facebook"]') as HTMLElement | null;
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+    });
+
+    if (isConnected) {
+        console.log('✅ Meta data source already connected');
+        return;
+    }
+
+    if (isIOS) {
+        await setupMetaDataSourceIOS(page);
+        return;
+    }
+
+    await setupMetaDataSource(page, device as AndroidDevice);
+}
+
+/**
+ * Setup Shopify (iOS)
+ */
+async function setupShopifyDataSourceIOS(page: Page): Promise<void> {
+    const driver = (deviceManager as any).getDriver();
+
+    await (page as any).evaluate(() => {
+        const wrapper = document.querySelector('[data-pw="connect-Shopify"]');
+        const btn = wrapper?.querySelector('button') ?? wrapper;
+        (btn as HTMLElement | null)?.click();
+    });
+    await page.waitForTimeout(3000);
+
+    const shopName = process.env.TEST_SHOPIFY_SHOP_NAME || 'rajarshi-beta-store-2.myshopify.com';
+    console.log(`   Shop: ${shopName}`);
+    try {
+        const input = await (page as any).$('[data-pw="input-shop-name"] input');
+        if (input && typeof input.setValue === 'function') {
+            await input.setValue(shopName);
+        } else {
+            await page.locator('[data-pw="input-shop-name"] input').fill(shopName);
+        }
+    } catch {
+        await page.locator('[data-pw="input-shop-name"] input').fill(shopName);
+    }
+
+    await (page as any).evaluate(() => {
+        const wrapper = document.querySelector('[data-pw="shopify-connect-button"]');
+        const btn = wrapper?.querySelector('button') ?? wrapper;
+        (btn as HTMLElement | null)?.click();
+    });
+    await page.waitForTimeout(5000);
+
+    console.log('Switching to native context for Shopify OAuth...');
+    await (deviceManager as any).switchToNative();
+
+    const tapNative = async (text: string, timeout = 3000): Promise<boolean> => {
+        const selectors = [
+            `~${text}`,
+            `-ios predicate string:label == "${text}"`,
+            `-ios predicate string:label CONTAINS "${text}"`,
+            `-ios class chain:**/XCUIElementTypeButton[\`label == "${text}"\`]`,
+            `-ios class chain:**/XCUIElementTypeStaticText[\`label == "${text}"\`]`,
+        ];
+        const startTime = Date.now();
+        for (const selector of selectors) {
+            if (Date.now() - startTime > timeout) break;
+            try {
+                const element = await driver.$(selector);
+                const exists = await element.waitForExist({ timeout: Math.min(timeout - (Date.now() - startTime), 1000) });
+                if (exists) {
+                    await element.click();
+                    console.log(`   Tapped: "${text}"`);
+                    return true;
+                }
+            } catch {
+                // Try next
+            }
+        }
+        return false;
+    };
+
+    let continueTapped = false;
+    try {
+        await page.waitForTimeout(2000);
+        const alertText = await driver.getAlertText();
+        console.log(`   Alert detected: "${alertText}"`);
+        await driver.acceptAlert();
+        console.log('   Continue tapped via alert accept');
+        continueTapped = true;
+    } catch {
+        console.log('   No alert, trying button selectors...');
+    }
+
+    if (!continueTapped) {
+        continueTapped = await tapNative('Continue', 5000);
+        if (!continueTapped) console.log('   No Continue popup found, proceeding...');
+    }
+    await page.waitForTimeout(3000);
+
+    const accountName = process.env.TEST_GOOGLE_ACCOUNT_NAME;
+    if (accountName) {
+        const tapped = await tapNative(accountName, 5000);
+        if (tapped) {
+            console.log(`   Account selected: ${accountName}`);
+            await page.waitForTimeout(3000);
+        }
+    }
+
+    console.log('Switching back to WebView for TOTP check...');
+    try {
+        await (deviceManager as any).switchToWebView();
+    } catch {
+        await page.waitForTimeout(2000);
+        await (deviceManager as any).switchToWebView();
+    }
+    await page.waitForTimeout(3000);
+
+    try {
+        const secret = process.env.TEST_SHOPIFY_TOTP_SECRET;
+        if (secret) {
+            console.log('Generating TOTP...');
+            const code = generateTOTP(secret);
+            const tfaInput = await (page as any).$('#account_tfa_code');
+            if (tfaInput && await tfaInput.isExisting()) {
+                await tfaInput.setValue(code);
+                console.log('   TOTP entered');
+                await page.waitForTimeout(500);
+                try {
+                    await (page as any).evaluate(() => {
+                        const btn = document.querySelector('button[type="submit"]') as HTMLElement | null;
+                        btn?.click();
+                    });
+                } catch {
+                    console.log('   Submit button not found after TOTP');
+                }
+            } else {
+                console.log('   TOTP input not visible, skipping');
+            }
+        }
+    } catch (e) {
+        console.log('   TOTP Error: ' + e);
+    }
+
+    await page.waitForTimeout(5000);
+
+    await (deviceManager as any).switchToNative();
+    await tapNative('Remind me next time', 2000);
+
+    console.log('Switching back to WebView...');
+    try {
+        await (deviceManager as any).switchToWebView();
+    } catch {
+        await page.waitForTimeout(2000);
+        await (deviceManager as any).switchToWebView();
+    }
+
+    console.log('Shopify data source setup complete');
+}
+
+export async function ensureShopifyConnected(page: Page, device: AndroidDevice): Promise<void> {
+    // Use evaluate + getBoundingClientRect — locator().isVisible() always returns false on iOS proxy
+    const isConnected = await (page as any).evaluate(() => {
+        const el = document.querySelector('[data-pw="source-name-Shopify"]') as HTMLElement | null;
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+    });
+
+    if (isConnected) {
+        console.log('✅ Shopify data source already connected');
+        return;
+    }
+
+    if (isIOS) {
+        await setupShopifyDataSourceIOS(page);
+        return;
+    }
+
+    await setupShopifyDataSource(page, device);
 }

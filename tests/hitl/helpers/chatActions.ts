@@ -25,16 +25,22 @@ export async function sendChatMessage(page: Page, message: string): Promise<void
   const chatInput = page.locator(SELECTORS.chatInput);
   
   // Wait for input to be enabled (not in "Processing..." state)
+  // page.waitForFunction is not available on iOS proxy — poll via evaluate instead
   console.log(`   ⏳ Waiting for chat input to be enabled...`);
-  await page.waitForFunction(
-    (selector) => {
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    const ready = await (page as any).evaluate((selector: string) => {
       const el = document.querySelector(selector);
       if (!(el instanceof HTMLTextAreaElement)) return false;
       return !el.disabled && el.placeholder !== 'Processing...';
-    },
-    SELECTORS.chatInput,
-    { timeout: 60000 }
-  );
+    }, SELECTORS.chatInput);
+    if (ready) break;
+    await page.waitForTimeout(500);
+  }
+
+  if (Date.now() >= deadline) {
+    throw new Error('Chat input did not become enabled within 60s');
+  }
   
   await page.waitForTimeout(500);
   await chatInput.click();
@@ -69,10 +75,10 @@ async function checkForNewHITL(
   for (let i = 0; i < cardCount; i++) {
     const hitlCard = hitlCards.nth(i);
     const isVisible = await hitlCard.isVisible();
-    
+
     if (!isVisible) continue;
-    
-    const confirmBtn = hitlCard.locator('[data-pw="confirm-btn"]');
+
+    const confirmBtn = page.locator('[data-pw="function-confirmation-card"] [data-pw="confirm-btn"]').nth(i);
     const hasConfirmBtn = await confirmBtn.isVisible();
     const confirmationId = await hitlCard.getAttribute('data-confirmation-id');
     
@@ -122,7 +128,7 @@ export async function captureStreamingResponseWithHITL(
     const currentCount = await chatMessages.count();
 
     if (currentCount > previousCount) {
-      const latestMessage = chatMessages.last();
+      const latestMessage = chatMessages.nth(currentCount - 1);
       let currentText = '';
 
       try {
@@ -182,7 +188,7 @@ export async function captureStreamingResponseWithHITL(
             await page.waitForTimeout(1000);
             
             // Also check if response text changed (LLM continued after API call)
-            const latestMsg = chatMessages.last();
+            const latestMsg = chatMessages.nth(currentCount - 1);
             const updatedText = ((await latestMsg.textContent()) || '').trim();
             if (updatedText !== currentText && updatedText.length > currentText.length) {
               console.log(`   📝 Response continued after pause (${updatedText.length} chars now)`);
