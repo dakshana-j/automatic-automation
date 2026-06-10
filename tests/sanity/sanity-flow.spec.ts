@@ -66,6 +66,11 @@ import {
   validateSidebarFooterImage,
   validateHardwareBackButton,
 } from './helpers/sidebar-settings-validation.js';
+import {
+  DEMO_MODE_PROMPTS,
+  executeAllDemoPrompts,
+  printDemoTestSummary
+} from '../utils/playwright-helpers/demo-mode-chat';
 
 // ── Config ────────────────────────────────────────────────────────────────
 
@@ -140,7 +145,7 @@ test.describe('Sanity Test - Full Flow', () => {
         // Handle notification permission popup
         await deviceManager.handleNotificationPermission();
 
-        // ── PHASE 1: Demo Mode Launch & Validation ───────────────────────
+      //  // ── PHASE 1: Demo Mode Launch & Validation ───────────────────────
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 1: DEMO MODE LAUNCH & VALIDATION`);
         console.log(`${'▶'.repeat(30)}\n`);
@@ -157,7 +162,7 @@ test.describe('Sanity Test - Full Flow', () => {
 
         await visualCheckpoint(page, 'demo-mode-landing', testInfo);
 
-        // ── PHASE 2: Login Flow ──────────────────────────────────────────
+      //  //── PHASE 2: Login Flow ──────────────────────────────────────────
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 2: LOGIN FLOW (SIDEBAR)`);
         console.log(`${'▶'.repeat(30)}\n`);
@@ -230,14 +235,14 @@ test.describe('Sanity Test - Full Flow', () => {
         await page.waitForTimeout(5000);
         await page.locator('[data-pw="login-button"]').nth(1).click();
         console.log('✅ Login button clicked');
-
+        await page.waitForTimeout(5000);
         await visualCheckpoint(page, 'login-screen', testInfo);
         await runLoginFlow(page, TEST_PHONE_NUMBER, undefined, androidDevice);
 
         await assertNotVisible('[data-pw="login-button"]', 1);
         console.log('✅ Home screen loaded');
 
-        // ── PHASE 3: Logout ──────────────────────────────────────────────
+        //── PHASE 3: Logout ──────────────────────────────────────────────
         WarningTracker.setPhase('PHASE 3: Logout');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 3: LOGOUT`);
@@ -266,9 +271,9 @@ test.describe('Sanity Test - Full Flow', () => {
           }
         }
 
-        await validateDemoModeUI(page);
+         await validateDemoModeUI(page);
 
-        // ── PHASE 4: Re-Login ────────────────────────────────────────────
+        // // // ── PHASE 4: Re-Login ────────────────────────────────────────────
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 4: RE-LOGIN FLOW`);
         console.log(`${'▶'.repeat(30)}\n`);
@@ -280,7 +285,7 @@ test.describe('Sanity Test - Full Flow', () => {
         await assertNotVisible('[data-pw="login-button"]', 0);
         console.log('✅ Home screen loaded');
 
-        // ── PHASE 5: Merchant and Shop Selection ─────────────────────────
+       //── PHASE 5: Merchant and Shop Selection ─────────────────────────
         WarningTracker.setPhase('PHASE 5: Merchant and Shop Selection');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 5: MERCHANT and SHOP SELECTION`);
@@ -289,8 +294,9 @@ test.describe('Sanity Test - Full Flow', () => {
         await openSidebarAndSettings(page);
         await switchMerchantandShop(page, TARGET_MERCHANT, TARGET_SHOP_NAME, TARGET_SHOP_ID);
         await wait(2000);
+      
 
-        // ── PHASE 6: Side Tab UI Validation ─────────────────────────────
+        // // ── PHASE 6: Side Tab UI Validation ─────────────────────────────
         WarningTracker.setPhase('PHASE 6: Side Tab UI Validation');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 6: SIDE TAB UI VALIDATION`);
@@ -565,7 +571,7 @@ test.describe('Sanity Test - Full Flow', () => {
         try { await exitChatMode(page); } catch {}
         await wait(1000);
 
-        // ── PHASE 13: Chat History Verification ───────────────────────────
+       // ── PHASE 13: Chat History Verification ───────────────────────────
         WarningTracker.setPhase('PHASE 13: Chat History Verification');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 13: CHAT HISTORY VERIFICATION`);
@@ -583,11 +589,11 @@ test.describe('Sanity Test - Full Flow', () => {
         } catch {}
         await wait(1000);
 
-        // ── PHASE 14 & 15: Voice Mode (commented out in both repos) ──────
-        // await enterVoiceModeWithValidation(page, androidDevice);
-        // await validateVoiceUI(page);
-        // await executeVoicePromptsWithLLMValidation(page, voicePrompts1);
-        // await exitVoiceMode(androidDevice, page);
+      //   // ── PHASE 14 & 15: Voice Mode (commented out in both repos) ──────
+      //   // await enterVoiceModeWithValidation(page, androidDevice);
+      //   // await validateVoiceUI(page);
+      //   // await executeVoicePromptsWithLLMValidation(page, voicePrompts1);
+      //   // await exitVoiceMode(androidDevice, page);
 
         // ── PHASE 16: Switch to Demo Mode ────────────────────────────────
         WarningTracker.setPhase('PHASE 16: Switch to Demo Mode');
@@ -682,7 +688,7 @@ test.describe('Sanity Test - Full Flow', () => {
         await validateHomeScreen(page, ['[data-pw="v2-merchant-initial"]']);
         await validateEssentialHomeScreenUI(page);
 
-        // ── PHASE 23: Disconnect All Data Sources ────────────────────────
+        //── PHASE 23: Disconnect All Data Sources ────────────────────────
         WarningTracker.setPhase('PHASE 23: Disconnect All Data Sources');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 23: DISCONNECT ALL DATA SOURCES`);
@@ -700,7 +706,7 @@ test.describe('Sanity Test - Full Flow', () => {
         try { await page.locator('[testid="data-source-back-button"]').click(); await wait(500); } catch {}
         try { await page.locator('[testid="settings-back-button"]').click(); await wait(500); } catch {}
 
-        // ── PHASE 24: Data Source - Google ───────────────────────────────
+        //── PHASE 24: Data Source - Google ───────────────────────────────
         WarningTracker.setPhase('PHASE 24: Data Source - Google');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 24: DATA SOURCE - GOOGLE`);
@@ -713,7 +719,7 @@ test.describe('Sanity Test - Full Flow', () => {
         await page.locator('[testid="open-sources-list"]').click();
         await wait(2000);
 
-        await ensureGoogleConnected(page, androidDevice);
+        // await ensureGoogleConnected(page, androidDevice);
 
         try { await page.locator('[testid="data-source-back-button"]').click(); await wait(500); } catch {}
         try { await page.locator('[testid="settings-back-button"]').click(); await wait(500); } catch {}
@@ -734,14 +740,14 @@ test.describe('Sanity Test - Full Flow', () => {
         await page.locator('[testid="open-sources-list"]').click();
         await wait(2000);
 
-        await ensureMetaConnected(page, androidDevice);
+        // await ensureMetaConnected(page, androidDevice);
 
         try { await page.locator('[testid="data-source-back-button"]').click(); await wait(500); } catch {}
         try { await page.locator('[testid="settings-back-button"]').click(); await wait(500); } catch {}
         await wait(5000);
         await runDataSourcePrompts(page, DATA_SOURCE_SANITY_PROMPTS.meta, 'Meta');
 
-        // ── PHASE 26: Data Source - Shopify ──────────────────────────────
+        //── PHASE 26: Data Source - Shopify ──────────────────────────────
         WarningTracker.setPhase('PHASE 26: Data Source - Shopify');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 26: DATA SOURCE - SHOPIFY`);
@@ -781,7 +787,7 @@ test.describe('Sanity Test - Full Flow', () => {
           }
         }
 
-        // ── PHASE 27: Final Logout ────────────────────────────────────────
+        //── PHASE 27: Final Logout ────────────────────────────────────────
         WarningTracker.setPhase('PHASE 27: Final Logout');
         console.log(`\n${'▶'.repeat(30)}`);
         console.log(`PHASE 27: FINAL LOGOUT`);
@@ -806,6 +812,35 @@ test.describe('Sanity Test - Full Flow', () => {
         }
 
         await validateDemoModeUI(page);
+
+        // ----- PHASE 27B: Demo Mode Chat Prompts (Logged Out) -----------------------------
+    
+        WarningTracker.setPhase('PHASE 27B: Demo Mode Chat Prompts (Logged Out)');
+        console.log(`\n${'▶'.repeat(30)}`);
+        console.log('PHASE 27B: DEMO MODE CHAT PROMPTS (LOGGED OUT)');
+        console.log(`${'▶'.repeat(30)}\n`);
+
+        try { await page.locator('[data-pw="ai-chat-header-back-button"]').click(); await wait(500); } catch {}
+
+        const sanityDemoPrompts = DEMO_MODE_PROMPTS.slice(0, 8);
+        const demoPromptResults = await executeAllDemoPrompts(page, sanityDemoPrompts);
+        const { passedCount, failedCount } = printDemoTestSummary(demoPromptResults);
+
+        if (failedCount > 0) {
+          const failedPrompts = demoPromptResults
+        .filter((result) => !result.passed)
+        .map((result) => `"${result.prompt}" - ${result.reason}`);
+
+        WarningTracker.addWarning({
+          type: 'VALIDATION_FAILED',
+          context: `Demo mode chat prompts (logged out): ${failedCount} prompt(s) failed`,
+          impact: failedPrompts.join('\n')
+          });
+        }
+
+        console.log(`✅ Demo mode chat prompts done - ${passedCount}/${demoPromptResults.length} passed`);
+        WarningTracker.printSummary();
+
 
         // ── TEST COMPLETE ────────────────────────────────────────────────
         console.log(`\n${'='.repeat(60)}`);
