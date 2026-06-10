@@ -3,6 +3,23 @@ import { sendChatPrompt, waitForAIResponse } from './chat-validation-helpers';
 import { validateChatResponse } from '../../utils/ai-chat-validation-helpers';
 
 export const DATA_SOURCE_SANITY_PROMPTS = {
+  shopify: [
+    {
+      prompt: "What are my top selling products this month?",
+      expectedKeywords: ["product", "sales", "shopify", "revenue"],
+      description: "Shopify - Top selling products"
+    },
+    {
+      prompt: "How many orders did I receive today?",
+      expectedKeywords: ["orders", "today", "shopify", "count"],
+      description: "Shopify - Orders today"
+    },
+    {
+      prompt: "What is my total shopify revenue this month?",
+      expectedKeywords: ["revenue", "shopify", "month", "total"],
+      description: "Shopify - Monthly revenue"
+    }
+  ],
   google: [
     {
       prompt: "How many people visited my website this month?",

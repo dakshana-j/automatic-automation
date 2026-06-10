@@ -37,14 +37,19 @@ export async function toggleDemoMode(
   const demoToggleContainer = page.locator('[data-pw="demo-toggle"]');
   await demoToggleContainer.waitFor({ state: 'visible'});
   
-  // Get the hidden checkbox to check current state
-  const checkboxInput = page.locator('[data-pw="demo-toggle"] input[type="checkbox"]');
-  const isChecked = await checkboxInput.isChecked();
+  // Get the hidden checkbox to check current state via evaluate (isChecked() not on iOS proxy)
+  const isChecked = await (page as any).evaluate(() => {
+    const el = document.querySelector('[data-pw="demo-toggle"] input[type="checkbox"]') as HTMLInputElement | null;
+    return el ? el.checked : false;
+  });
   console.log(`   Current state: ${isChecked ? 'enabled' : 'disabled'}`);
 
   if ((enableDemo && !isChecked) || (!enableDemo && isChecked)) {
-    // Click the visible slider/label to toggle
-    await demoToggleContainer.locator('.slider').click();
+    // Click the visible slider via evaluate — chained .locator() not on iOS proxy
+    await (page as any).evaluate(() => {
+      const slider = document.querySelector('[data-pw="demo-toggle"] .slider') as HTMLElement | null;
+      slider?.click();
+    });
     await page.waitForTimeout(2000);
     console.log(`✅ Demo mode ${enableDemo ? 'enabled' : 'disabled'}`);
     

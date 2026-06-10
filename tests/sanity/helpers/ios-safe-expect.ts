@@ -31,7 +31,11 @@ async function evalVisible(page: Page, selector: string, nth = 0): Promise<boole
       const el = document.querySelectorAll(sel)[n] as HTMLElement | undefined;
       if (!el) return false;
       const s = window.getComputedStyle(el);
-      return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0' && el.offsetParent !== null;
+      if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return false;
+      // Use getBoundingClientRect as the source of truth — handles both position:fixed
+      // elements and elements nested inside fixed ancestors (where offsetParent is null)
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
     },
     { sel: selector, n: nth },
   ) as Promise<boolean>;

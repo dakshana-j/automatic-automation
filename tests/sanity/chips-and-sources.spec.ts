@@ -19,7 +19,7 @@
  *   pnpm test:sanity:chips:ios
  */
 
-import { test, expect } from '@playwright/test';
+import { test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { deviceManager } from '../utils/driver/device-manager.js';
 import { PLATFORM, isIOS } from '../config/platform.config.js';
@@ -32,18 +32,14 @@ import { navigateToHomeScreen } from './helpers/demo-mode-helpers.js';
 import { openSidebarAndSettings, openDataSourcesFromSettings } from './helpers/merchant-shop-helpers.js';
 import {
   exitChatMode,
-  clickNewChatButton,
-  verifyNewChatGreetingUI,
   validateSuggestionChips,
   testSuggestionChip,
   sendChatPrompt,
   waitForAIResponse,
+  validateNewChatButton,
 } from './helpers/chat-validation-helpers.js';
 import { DATA_SOURCE_SANITY_PROMPTS, runDataSourcePrompts } from './helpers/data-source-sanity.js';
-import { ensureShopifyConnected } from './helpers/shopify-connection.js';
-import { ensureGoogleConnected } from './helpers/google-connection.js';
-import { ensureMetaConnected } from './helpers/meta-connection.js';
-import { disconnectAllDataSources } from '../utils/data-sources.js';
+import { deleteSources, ensureShopifyConnected, ensureGoogleConnected, ensureMetaConnected } from '../utils/playwright-helpers/data-sources.js';
 import { captureScreenshot } from '../utils/screenshot-helper.js';
 import { startRecording, stopAndSaveRecording } from '../utils/recording-helper.js';
 
@@ -66,11 +62,18 @@ async function goToNewChatGreeting(page: Page): Promise<void> {
     await wait(2000);
   }
 
-  const cleared = await clickNewChatButton(page);
+  const cleared = await (async () => {
+    try {
+      await clickElement(page, '[data-pw="new-chat-button"]');
+      return true;
+    } catch {
+      return false;
+    }
+  })();
   if (!cleared) {
     throw new Error('Could not click New Chat button — is the sidebar open?');
   }
-  await verifyNewChatGreetingUI(page);
+  await validateNewChatButton(page);
 }
 
 async function exitDataSourcesToHome(page: Page): Promise<void> {
@@ -149,7 +152,7 @@ test.describe('Chips & Data Sources', () => {
 
   test.afterAll(async () => {
     try {
-      await stopAndSaveRecording(page, 'chips-and-sources');
+      await stopAndSaveRecording((deviceManager as any).getDriver?.(), 'chips-and-sources');
     } catch {}
     try {
       await deviceManager.close();
@@ -161,7 +164,7 @@ test.describe('Chips & Data Sources', () => {
     logStep('PHASE 0: CONNECT & LOGIN');
     WarningTracker.setPhase('PHASE 0: CONNECT & LOGIN');
 
-    await startRecording(page, { timeLimit: 600, videoQuality: 'medium' });
+    await startRecording((deviceManager as any).getDriver?.(), { timeLimit: 600, videoQuality: 'medium' });
     await wait(3000);
 
     const currentUrl = await page.url();
@@ -209,8 +212,9 @@ test.describe('Chips & Data Sources', () => {
     WarningTracker.setPhase('PHASE 2: DATA SOURCE - SHOPIFY');
 
     page = await deviceManager.getPage();
-    await disconnectAllDataSources(page);
-    await ensureShopifyConnected(page);
+    const androidDevice = (deviceManager as any).getDevice?.() ?? null;
+    await deleteSources(page, androidDevice);
+    await ensureShopifyConnected(page, androidDevice);
     await exitDataSourcesToHome(page);
     await runDataSourcePrompts(page, DATA_SOURCE_SANITY_PROMPTS.shopify, 'Shopify');
   });
@@ -233,7 +237,7 @@ test.describe('Chips & Data Sources', () => {
     } catch {}
 
     await openDataSourcesFromSettings(page);
-    await ensureGoogleConnected(page);
+    await ensureGoogleConnected(page, (deviceManager as any).getDevice?.() ?? null);
     await exitDataSourcesToHome(page);
     await runDataSourcePrompts(page, DATA_SOURCE_SANITY_PROMPTS.google, 'Google');
   });

@@ -56,6 +56,7 @@ async function waitForManualOTPEntry(page: Page): Promise<void> {
   console.log('\n📱 OTP Required - Please enter OTP manually on your phone');
   console.log(`⏱️ Checking every ${POLL_INTERVAL / 1000}s (max ${OTP_TIMEOUT / 1000}s)...`);
 
+  const HOME_SCREEN_SELECTOR = '[data-pw="v2-merchant-initial"]';
   const startTime = Date.now();
 
   while (Date.now() - startTime < OTP_TIMEOUT) {

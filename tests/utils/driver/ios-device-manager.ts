@@ -32,29 +32,34 @@ function wrapElement(
   _selector: string,
   driver: Browser,
 ) {
+  const resolve = async () => {
+    const e = await el();
+    if (!e) throw new Error(`Element not found for selector: ${_selector}`);
+    return e;
+  };
   return {
-    click: async () => (await el()).click(),
+    click: async () => (await resolve()).click(),
     fill: async (value: string) => {
-      const e = await el();
+      const e = await resolve();
       await e.clearValue();
       await e.setValue(value);
     },
-    type: async (value: string) => (await el()).addValue(value),
+    type: async (value: string) => (await resolve()).addValue(value),
     isVisible: async () => {
       try { return await (await el()).isDisplayed(); } catch { return false; }
     },
     isHidden: async () => {
       try { return !(await (await el()).isDisplayed()); } catch { return true; }
     },
-    innerText: async () => (await el()).getText(),
-    textContent: async () => (await el()).getText(),
-    getAttribute: async (attr: string) => (await el()).getAttribute(attr),
+    innerText: async () => (await resolve()).getText(),
+    textContent: async () => (await resolve()).getText(),
+    getAttribute: async (attr: string) => (await resolve()).getAttribute(attr),
     waitFor: async (opts?: { state?: string; timeout?: number }) => {
       const timeout = opts?.timeout ?? 10000;
       if (opts?.state === 'hidden') {
-        await (await el()).waitForDisplayed({ timeout, reverse: true });
+        await (await resolve()).waitForDisplayed({ timeout, reverse: true });
       } else {
-        await (await el()).waitForDisplayed({ timeout });
+        await (await resolve()).waitForDisplayed({ timeout });
       }
     },
     // first/nth on an already-indexed element just returns itself

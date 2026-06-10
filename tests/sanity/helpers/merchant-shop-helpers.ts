@@ -48,7 +48,10 @@ export async function switchMerchantandShop(
     return;
   }
    if(!currentMerchantText.includes(merchantName)) {
-  await page.locator('[data-pw="manage-juspay-merchant"]').click();
+  await wait(5000);
+  await expectVisible(page, '[data-pw="manage-juspay-merchant"]');
+  await clickElement(page, '[data-pw="manage-juspay-merchant"]');
+  await wait(2000);
   await expectContains(page, '[data-pw="merchant-ids-label"]', 'MERCHANT IDS');
   await expectVisible(page, '[data-pw="merchant-list"]');
   await page.locator(`[data-pw="mid-${merchantName}"]`).first().click();

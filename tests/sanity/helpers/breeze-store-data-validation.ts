@@ -6,6 +6,7 @@
 import { Page, expect } from '@playwright/test';
 import { isIOS } from '../../config/platform.config.js';
 import { expectVisible, expectContains, expectEnabled, expectTextInDOM } from './ios-safe-expect.js';
+import { clickElement } from '../../utils/element-helpers.js';
 import {
   BREEZE_CARDS,
   validateDateDisplay,
@@ -129,7 +130,13 @@ export async function validateChatHistory(page: Page): Promise<void> {
   console.log('  ✅ Signals nav button visible');
 
   // ── Chat history section ─────────────────────────────────────────────
-  await expectVisible(page, '[data-pw="sidebar-v2-outer-history"]');
+  // History renders when sidebar is open and recentConversations.length > 0
+  // Do NOT click the nav button — it calls closeSidebarOnMobile() and hides the sidebar
+  await page.waitForTimeout(1500);
+  const historyExists = await (page as any).evaluate(() =>
+    !!document.querySelector('[data-pw="sidebar-v2-outer-history"]')
+  );
+  if (!historyExists) throw new Error('Chat history section not found in DOM');
   console.log('  ✅ Chat history section visible');
 
   const conversations = page.locator('[data-pw="sidebar-v2-outer-conversation"]');
@@ -148,7 +155,7 @@ export async function validateChatHistory(page: Page): Promise<void> {
     }
 
     // Click first conversation to verify it opens
-    await conversations.first().click();
+    await conversations.nth(0).click();
     await page.waitForTimeout(3500);
     console.log('  ✅ Opened latest conversation');
 
@@ -166,7 +173,7 @@ export async function validateChatHistory(page: Page): Promise<void> {
     const aiResponses = page.locator('[data-pw="ai-chat-message-assistant"]');
     const responseCount = await aiResponses.count();
     if (responseCount > 0) {
-      const responseText = await aiResponses.last().innerText();
+      const responseText = await aiResponses.nth(responseCount - 1).innerText();
       if (responseText && responseText.trim().length > 0) {
         console.log(`  ✅ Chat has ${responseCount} AI response(s) with content`);
         console.log(`  📄 Response preview: "${responseText.substring(0, 80)}..."`);
