@@ -88,6 +88,7 @@ import {
   validateSidebarFooterImage,
   validateHardwareBackButton,
 } from "./helpers/sidebar-settings-validation.js";
+import { expectNotVisible } from "./helpers/ios-safe-expect.js";
 
 // ── Config ────────────────────────────────────────────────────────────────
 
@@ -310,7 +311,7 @@ test.describe("Sanity Test - Full Flow", () => {
       await page.locator('[data-pw="login-button"]').nth(1).click();
       await validateGoogleLoginButton(page);
       await runLoginFlow(page, TEST_PHONE_NUMBER, undefined, androidDevice);
-      await assertNotVisible('[data-pw="login-button"]', 0);
+      await expectNotVisible(page, '[data-pw="login-button"]', 0);
       console.log('✅ Home screen loaded');
 
       // ── PHASE 5: Merchant and Shop Selection ─────────────────────────
@@ -543,6 +544,7 @@ test.describe("Sanity Test - Full Flow", () => {
             error: e instanceof Error ? e.message : String(e),
           });
         }
+        try { await exitChatMode(page); } catch {}
       }
 
       // ── PHASE 11: Suggestion Chips Validation ─────────────────────────
@@ -620,7 +622,7 @@ test.describe("Sanity Test - Full Flow", () => {
       await openSidebarAndSettings(page);
       await toggleDemoMode(page, androidDevice, true);
 
-      try { await page.locator('[testid="settings-back-button"]').click(); await wait(1000); } catch {}
+      try { await page.locator('[data-pw="settings-back-button"]').click(); await wait(1000); } catch {}
       try { await page.locator('button[data-pw="v2-merchant-initial"]').click(); await wait(1000); } catch {}
       await navigateToHomeScreen(page);
 
@@ -690,8 +692,8 @@ test.describe("Sanity Test - Full Flow", () => {
       console.log(`PHASE 21: VERIFY SHOP PERSISTED`);
       console.log(`${'▶'.repeat(30)}\n`);
 
-      try { await page.locator('[testid="settings-back-button"], [data-pw="back-button"]').first().click(); await wait(1000); } catch {}
-      try { await page.locator('button[data-pw="v2-merchant-initial"]').click(); await wait(1000); } catch {}
+        try { await page.locator('[data-pw="settings-back-button"], [data-pw="back-button"]').first().click(); await wait(1000); } catch {}
+        try { await page.locator('button[data-pw="v2-merchant-initial"]').click(); await wait(1000); } catch {}
 
       // ── PHASE 22: Home Screen Cross-Check ────────────────────────────
       WarningTracker.setPhase('PHASE 22: Home Screen Cross-Check');
@@ -719,11 +721,11 @@ test.describe("Sanity Test - Full Flow", () => {
       await validateUIAfterDisconnection(page, androidDevice);
 
       try {
-        await page.locator('[testid="data-source-back-button"]').click();
+        await page.locator('[data-pw="data-source-back-button"]').click();
         await wait(500);
       } catch {}
       try {
-        await page.locator('[testid="settings-back-button"]').click();
+        await page.locator('[data-pw="settings-back-button"]').click();
         await wait(500);
       } catch {}
 
@@ -743,14 +745,14 @@ test.describe("Sanity Test - Full Flow", () => {
       await ensureGoogleConnected(page, androidDevice);
 
       try {
-        await page.locator('[testid="data-source-back-button"]').click();
+        await page.locator('[data-pw="data-source-back-button"]').click();
         await wait(500);
       } catch {}
       try {
-        await page.locator('[testid="settings-back-button"]').click();
+        await page.locator('[data-pw="settings-back-button"]').click();
         await wait(500);
       } catch {}
-      await wait(5000);
+      await wait(1000);
       await runDataSourcePrompts(
         page,
         DATA_SOURCE_SANITY_PROMPTS.google,
@@ -777,14 +779,14 @@ test.describe("Sanity Test - Full Flow", () => {
       await ensureMetaConnected(page, androidDevice);
 
       try {
-        await page.locator('[testid="data-source-back-button"]').click();
+        await page.locator('[data-pw="data-source-back-button"]').click();
         await wait(500);
       } catch {}
       try {
-        await page.locator('[testid="settings-back-button"]').click();
+        await page.locator('[data-pw="settings-back-button"]').click();
         await wait(500);
       } catch {}
-      await wait(5000);
+      await wait(1000);
       await runDataSourcePrompts(page, DATA_SOURCE_SANITY_PROMPTS.meta, "Meta");
 
       // ── PHASE 26: Data Source - Shopify ──────────────────────────────
@@ -807,11 +809,11 @@ test.describe("Sanity Test - Full Flow", () => {
       await ensureShopifyConnected(page, androidDevice);
 
       try {
-        await page.locator('[testid="data-source-back-button"]').click();
+        await page.locator('[data-pw="data-source-back-button"]').click();
         await wait(500);
       } catch {}
       try {
-        await page.locator('[testid="settings-back-button"]').click();
+        await page.locator('[data-pw="settings-back-button"]').click();
         await wait(500);
       } catch {}
       await wait(1000);
@@ -852,14 +854,6 @@ test.describe("Sanity Test - Full Flow", () => {
       // re-acquires WebView context on iOS
       page = await performLogout(page, isIOS ? deviceManager : undefined);
       await validateLogoutSuccess(page);
-
-      // Close sidebar after logout — home screen is behind it
-      const sidebarClose2 = page.locator('[data-pw="settings-back-button"]');
-      if (await sidebarClose2.isVisible()) {
-        await sidebarClose2.click();
-        console.log("✅ Sidebar closed after logout");
-        await wait(1000);
-      }
 
       await validateDemoModeUI(page);
 

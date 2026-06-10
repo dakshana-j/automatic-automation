@@ -6,6 +6,7 @@ import { checkForCaptcha, clearTextField, clickText, waitForElement } from '../f
 import { requireEnvVar } from '../env-validation';
 import { isIOS } from '../../config/platform.config.js';
 import { deviceManager } from '../driver/device-manager.js';
+import { IOS_APP_CONFIG } from '../../config/app.config';
 
 /**
  * Generate TOTP (for Shopify)
@@ -111,24 +112,64 @@ export async function deleteSources(page: Page, device: AndroidDevice) {
         return (page as any).evaluate((s: string) => !!document.querySelector(s), sel);
     };
 
-    // Delete each source: view-{type}-details → disconnect-button → remove-source (confirm)
+    const evalCount = async (sel: string): Promise<number> => {
+        return (page as any).evaluate((s: string) => document.querySelectorAll(s).length, sel);
+    };
+
+    // Delete each source.
+    // Shopify uses a different modal flow (manage-stores → remove each store).
+    // Google / Facebook use the standard disconnect-button → remove-source flow.
     for (let i = 0; i < count; i++) {
         await wait(1000);
         let deleted = false;
 
-        for (const type of ['Google', 'Shopify', 'Facebook']) {
-            if (deleted) break;
-            console.log(`Checking for ${type} source...`);
-            if (await evalExists(`[data-pw="view-${type}-details"]`)) {
-                console.log(`🗑️  Deleting ${type}...`);
-                await clickInnerButton(`[data-pw="view-${type}-details"]`);
-                await wait(2000);
-                await clickInnerButton('[data-pw="disconnect-button"]');
+        // ── Shopify (special flow) ────────────────────────────────────────
+        console.log('Checking for Shopify source...');
+        if (!deleted && await evalExists('[data-pw="view-Shopify-details"]')) {
+            console.log('🗑️  Deleting Shopify...');
+            await clickInnerButton('[data-pw="view-Shopify-details"]');
+            await wait(2000);
+
+            // Open the manage-stores modal
+            await clickInnerButton('[data-pw="manage-shopify-stores-button"]');
+            await wait(2000);
+
+            // Remove all stores (list shrinks after each removal so always click first)
+            const storeCount = await evalCount('[data-pw^="manage-shopify-remove-"]');
+            console.log(`   🛍️  Found ${storeCount} Shopify store(s) to remove`);
+            for (let s = 0; s < storeCount; s++) {
+                console.log(`   🗑️  Removing Shopify store ${s + 1}/${storeCount}...`);
+                await (page as any).evaluate((sel: string) => {
+                    const wrapper = document.querySelectorAll(sel)[0];
+                    const btn = wrapper?.querySelector('button');
+                    ((btn ?? wrapper) as HTMLElement | null)?.click();
+                }, '[data-pw^="manage-shopify-remove-"]');
                 await wait(2000);
                 await clickInnerButton('[data-pw="remove-source"]');
                 await wait(2000);
-                console.log(`✅ ${type} deleted`);
-                deleted = true;
+                console.log(`   ✅ Shopify store ${s + 1} removed`);
+            }
+
+            console.log('✅ Shopify deleted');
+            deleted = true;
+        }
+
+        // ── Google / Facebook (standard flow) ────────────────────────────
+        if (!deleted) {
+            for (const type of ['Google', 'Facebook']) {
+                if (deleted) break;
+                console.log(`Checking for ${type} source...`);
+                if (await evalExists(`[data-pw="view-${type}-details"]`)) {
+                    console.log(`🗑️  Deleting ${type}...`);
+                    await clickInnerButton(`[data-pw="view-${type}-details"]`);
+                    await wait(2000);
+                    await clickInnerButton('[data-pw="disconnect-button"]');
+                    await wait(2000);
+                    await clickInnerButton('[data-pw="remove-source"]');
+                    await wait(2000);
+                    console.log(`✅ ${type} deleted`);
+                    deleted = true;
+                }
             }
         }
     }
@@ -372,6 +413,7 @@ async function setupGoogleDataSourceIOS(page: Page): Promise<void> {
 
     await page.waitForTimeout(3000);
 
+    // First Continue (account consent screen)
     try {
         const continueBtn = await driver.$(`~Continue`);
         if (await continueBtn.waitForExist({ timeout: 5000 })) {
@@ -382,11 +424,26 @@ async function setupGoogleDataSourceIOS(page: Page): Promise<void> {
         console.log('   No Continue after account selection');
     }
 
-    await page.waitForTimeout(3000);
+    // Second Continue — sometimes a second consent screen appears right after.
+    // Wait up to 5s; skip silently if not present (mirrors Android double-try).
+    await page.waitForTimeout(2000);
+    try {
+        const continueBtn2 = await driver.$(`~Continue`);
+        if (await continueBtn2.waitForExist({ timeout: 5000 })) {
+            await continueBtn2.click();
+            console.log('   Second Continue tapped');
+            await page.waitForTimeout(1000);
+        }
+    } catch {
+        console.log('   No second Continue screen');
+    }
+
+    // Give the Allow screen up to 10s to load (network latency after account selection)
+    await page.waitForTimeout(2000);
 
     try {
         const allowBtn = await driver.$(`~Allow`);
-        if (await allowBtn.waitForExist({ timeout: 5000 })) {
+        if (await allowBtn.waitForExist({ timeout: 10000 })) {
             await allowBtn.click();
             console.log('   Allow tapped');
         }
@@ -404,6 +461,13 @@ async function setupGoogleDataSourceIOS(page: Page): Promise<void> {
         await (deviceManager as any).switchToWebView();
     }
 
+    // Verify Google source is connected in the WebView
+    console.log('🔍 Verifying Google source is connected...');
+    await verifyElement(page, '[data-pw="source-name-Google"]', 'Google Source Connected', 15000);
+    console.log('✅ Google source connected and verified');
+    // Wait for the connection state to fully reflect in the app before proceeding
+    console.log('⏳ Waiting 5s for connection state to settle...');
+    await page.waitForTimeout(5000);
     console.log('Google data source setup complete');
 }
 
@@ -432,7 +496,7 @@ export async function setupGoogleDataSource(page: Page, device: AndroidDevice) {
 
     // Step 2b: Some devices show a second Continue screen before Allow
     console.log('🔄 Checking for second Continue screen...');
-    await wait(2000);
+    await wait(10000);
     const secondContinue = await clickText(device, 'Continue', true);
     if (secondContinue) {
         console.log('✅ Clicked second Continue screen');
@@ -449,6 +513,9 @@ export async function setupGoogleDataSource(page: Page, device: AndroidDevice) {
     await device.shell('am start -n in.juspay.lighthouse.beta/.MainActivity');
 
     await verifyElement(page, '[data-pw="source-name-Google"]', 'Google Source Connected', 15000);
+    console.log('✅ Google source connected and verified');
+    console.log('⏳ Waiting 5s for connection state to settle...');
+    await wait(5000);
 }
 
 /**
@@ -673,6 +740,9 @@ export async function setupMetaDataSource(page: Page, device: AndroidDevice) {
 
     // Verify
     await verifyElement(page, '[data-pw="source-name-Facebook"]', 'Meta Source Connected', 15000);
+    console.log('✅ Meta source connected and verified');
+    console.log('⏳ Waiting 5s for connection state to settle...');
+    await wait(5000);
 }
 
 
@@ -780,8 +850,20 @@ async function setupMetaDataSourceIOS(page: Page): Promise<void> {
     await page.locator('[data-pw="connect-Facebook"]').click();
     await page.waitForTimeout(2000);
 
-    await (deviceManager as any).switchToNative();
-    console.log('Switched to native context for Meta OAuth');
+    // Switch to native — retry loop handles transient WDA ECONNREFUSED
+    for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+            await (deviceManager as any).switchToNative();
+            console.log('Switched to native context for Meta OAuth');
+            break;
+        } catch (e) {
+            console.log(`   WDA switch attempt ${attempt + 1} failed: ${(e as Error).message?.substring(0, 60)}`);
+            if (attempt === 2) throw e;
+            await page.waitForTimeout(3000);
+        }
+    }
+
+    // ── helpers ────────────────────────────────────────────────────────────
 
     const tapNative = async (text: string, timeout = 3000): Promise<boolean> => {
         const selectors = [
@@ -803,98 +885,336 @@ async function setupMetaDataSourceIOS(page: Page): Promise<void> {
                     return true;
                 }
             } catch {
-                // Try next
+                // try next selector
             }
         }
         return false;
     };
 
+    const waitForNative = async (text: string, timeout = 5000): Promise<boolean> => {
+        const selectors = [
+            `~${text}`,
+            `-ios predicate string:label == "${text}"`,
+            `-ios predicate string:label CONTAINS "${text}"`,
+        ];
+        const deadline = Date.now() + timeout;
+        while (Date.now() < deadline) {
+            for (const selector of selectors) {
+                try {
+                    const element = await driver.$(selector);
+                    if (await element.isExisting()) return true;
+                } catch { /* next */ }
+            }
+            await page.waitForTimeout(500);
+        }
+        return false;
+    };
+
+    const tryReconnectOrContinue = async (timeout = 3000, allowAlert = true): Promise<boolean> => {
+        // Try system alert first (only dismissible via acceptAlert).
+        // Skipped post-login to avoid 404 spam — Facebook auto-redirects without a system popup.
+        if (allowAlert) {
+            try {
+                await driver.acceptAlert();
+                console.log('   Continue tapped via acceptAlert() in tryReconnectOrContinue');
+                return true;
+            } catch { /* no system alert */ }
+        }
+        // Fall back to element selectors
+        for (const label of ['Continue', 'Reconnect']) {
+            const tapped = await tapNative(label, timeout);
+            if (tapped) return true;
+            console.log(`   "${label}" not found, trying next...`);
+        }
+        return false;
+    };
+
+    // ── Step 1: Handle system alert popup (Cancel / Continue) ─────────────
+    // NOTE: getAlertText() crashes WDA on iOS 26 beta — use acceptAlert() directly
+    console.log('Looking for Continue button on native popup...');
     let continueTapped = false;
-    try {
-        await page.waitForTimeout(2000);
-        const alertText = await driver.getAlertText();
-        console.log(`   Alert detected: "${alertText}"`);
-        await driver.acceptAlert();
-        console.log('   Continue tapped via alert accept');
-        continueTapped = true;
-    } catch {
-        console.log('   No alert via getAlertText, trying button selectors...');
+
+    for (let attempt = 0; attempt < 10 && !continueTapped; attempt++) {
+        try {
+            await page.waitForTimeout(attempt === 0 ? 3000 : 2000);
+            await driver.acceptAlert();
+            console.log(`   Continue tapped via acceptAlert() (attempt ${attempt + 1})`);
+            continueTapped = true;
+        } catch (e) {
+            const msg = (e as Error).message || '';
+            if (msg.includes('ECONNREFUSED')) {
+                console.log(`   WDA connection lost on attempt ${attempt + 1}, waiting for recovery...`);
+                await page.waitForTimeout(4000);
+            } else {
+                console.log(`   No system alert on attempt ${attempt + 1}: ${msg.substring(0, 60)}`);
+                break;
+            }
+        }
     }
 
     if (!continueTapped) {
         continueTapped = await tapNative('Continue', 5000);
-        if (!continueTapped) {
+        if (continueTapped) {
+            console.log('   Continue tapped via native button');
+        } else {
             console.log('   No Continue popup found, proceeding...');
         }
     }
-    await page.waitForTimeout(3000);
 
-    const reconnected = await tapNative('Reconnect', 3000);
-    if (reconnected) {
-        console.log('Reconnected');
+    // ── Step 2: Wait for Facebook page to load, then check Reconnect ───────
+    console.log('Waiting for Facebook page to load after Continue...');
+    await page.waitForTimeout(8000);
+
+    console.log('Checking for Continue/Reconnect option...');
+    const savedProfileVisibleBeforeReconnect = await waitForNative('Use another profile', 1200);
+    let reconnected = false;
+
+    if (savedProfileVisibleBeforeReconnect) {
+        console.log('"Use another profile" is present, skipping Continue/Reconnect checks');
     } else {
-        console.log('First time login...');
+        reconnected = await tryReconnectOrContinue(15000);
+    }
+
+    if (!reconnected) {
+        const savedProfileVisibleRetry = await waitForNative('Use another profile', 800);
+        if (!savedProfileVisibleRetry) {
+            console.log('   First check didn\'t find Continue/Reconnect, waiting and retrying...');
+            await page.waitForTimeout(3000);
+            reconnected = await tryReconnectOrContinue(15000);
+        } else {
+            console.log('"Use another profile" appeared, skipping Continue/Reconnect retry');
+        }
+    }
+
+    if (reconnected) {
+        console.log('✅ Reconnected to existing Meta account');
+    } else {
+        // ── Step 3: Saved profile / manual login ───────────────────────────
+        console.log('🔄 Checking for saved profile screen...');
+        const savedProfileExists = await tapNative('Use another profile', 3000);
+        if (savedProfileExists) {
+            console.log('👤 Saved profile found, switching to manual login...');
+        }
+
+        // ── Step 4: Credentials ────────────────────────────────────────────
+        console.log('🆕 Meta login flow...');
         const email = process.env.TEST_META_EMAIL;
         const password = process.env.TEST_META_PASSWORD;
+        if (!email || !password) {
+            throw new Error('Missing required .env variables: TEST_META_EMAIL and/or TEST_META_PASSWORD');
+        }
 
-        if (email && password) {
-            console.log('Entering email (native)...');
+        const dismissKeyboard = async () => {
             try {
-                await tapNative('Mobile number or email address', 3000);
-                await page.waitForTimeout(500);
-                const emailField = await driver.$('//XCUIElementTypeTextField');
-                if (await emailField.isExisting()) {
-                    await emailField.setValue(email);
-                    console.log('   Email entered');
+                const fbLogo = await driver.$('~Facebook from Meta');
+                if (await fbLogo.isExisting()) {
+                    await fbLogo.click();
+                    console.log('   Keyboard dismissed via Facebook logo');
+                } else {
+                    await driver.execute('mobile: tap', { x: 200, y: 100 });
+                    console.log('   Keyboard dismissed via coordinate tap');
                 }
-            } catch (e) {
-                console.log('   Email entry failed: ' + e);
+            } catch {
+                try { await driver.execute('mobile: tap', { x: 200, y: 100 }); } catch { /* ignore */ }
             }
-            await page.waitForTimeout(500);
+        };
 
-            console.log('Entering password (native)...');
+        console.log('Entering email...');
+        await waitForNative('Mobile number or email', 5000);
+        try {
+            const emailField = await driver.$('//XCUIElementTypeTextField');
+            if (await emailField.waitForExist({ timeout: 5000 })) {
+                await emailField.click();
+                await page.waitForTimeout(300);
+                await emailField.clearValue();
+                await emailField.setValue(email);
+                console.log('   Email entered');
+            }
+        } catch (e) {
+            console.log('   Email entry failed: ' + (e as Error).message);
+        }
+        await page.waitForTimeout(500);
+        await dismissKeyboard();
+        await page.waitForTimeout(500);
+
+        console.log('Entering password...');
+        try {
+            const passwordField = await driver.$('//XCUIElementTypeSecureTextField');
+            if (await passwordField.waitForExist({ timeout: 5000 })) {
+                await passwordField.click();
+                await page.waitForTimeout(300);
+                await passwordField.clearValue();
+                await passwordField.setValue(password);
+                console.log('   Password entered');
+            }
+        } catch (e) {
+            console.log('   Password entry failed: ' + (e as Error).message);
+        }
+        await page.waitForTimeout(500);
+        await dismissKeyboard();
+        await page.waitForTimeout(500);
+
+        console.log('Clicking Log in button...');
+        const loggedIn = await tapNative('Log in', 5000) || await tapNative('Log In', 3000);
+        if (loggedIn) {
+            console.log('   Login tapped');
+        } else {
+            console.log('   Login button not found');
+        }
+        await page.waitForTimeout(3000);
+
+        // CAPTCHA / "Confirm you're human" detection (iOS native)
+        // Check for common CAPTCHA indicator labels using waitForNative
+        console.log('🤖 Checking for CAPTCHA/robot verification...');
+        const captchaIndicators = [
+            "I'm Not a Robot",
+            "I'm not a robot",
+            "Confirm you're human",
+            "Security Check",
+            "Verify you're human",
+            "CAPTCHA",
+            "Robot Verification",
+        ];
+        let captchaDetected = false;
+        for (const indicator of captchaIndicators) {
+            if (await waitForNative(indicator, 2000)) {
+                captchaDetected = true;
+                console.log(`   🤖 CAPTCHA indicator found: "${indicator}"`);
+                break;
+            }
+        }
+        if (captchaDetected) {
+            console.log('⏳ CAPTCHA detected! Waiting 60 seconds for manual verification...');
+            console.log('   📱 Please solve the CAPTCHA on your device');
+            await page.waitForTimeout(60000);
+            console.log('✅ Continuing after CAPTCHA wait...');
+        }
+
+        // ── Step 5: Post-login dialogs ─────────────────────────────────────
+        // After "Log in", Facebook navigates and may silently shift the driver
+        // out of NATIVE_APP into an intermediate webview. Re-assert native
+        // context explicitly before trying to tap the Reconnect button.
+        console.log('Handling post-login dialogs...');
+        console.log('   Re-asserting NATIVE_APP context after login navigation...');
+        for (let attempt = 0; attempt < 3; attempt++) {
             try {
-                await tapNative('Password', 2000);
-                await page.waitForTimeout(500);
-                const passwordField = await driver.$('//XCUIElementTypeSecureTextField');
-                if (await passwordField.isExisting()) {
-                    await passwordField.setValue(password);
-                    console.log('   Password entered');
-                }
+                await driver.switchContext('NATIVE_APP');
+                console.log('   ✅ NATIVE_APP context confirmed');
+                break;
             } catch (e) {
-                console.log('   Password entry failed: ' + e);
-            }
-            await page.waitForTimeout(500);
-
-            console.log('Tapping login button (native)...');
-            const loggedIn = await tapNative('Log in', 5000) || await tapNative('Log In', 3000);
-            if (!loggedIn) {
-                console.log('   Login button not found');
+                console.log(`   Context switch attempt ${attempt + 1} failed: ${(e as Error).message?.substring(0, 60)}`);
+                await page.waitForTimeout(2000);
             }
         }
 
-        await page.waitForTimeout(5000);
+        let reconnectAfterLogin = await tryReconnectOrContinue(15000, false);
+        if (!reconnectAfterLogin) {
+            console.log('   First check didn\'t find Continue/Reconnect, waiting and retrying...');
+            await page.waitForTimeout(3000);
+            // Re-assert context again before retry
+            try { await driver.switchContext('NATIVE_APP'); } catch { /* ignore */ }
+            reconnectAfterLogin = await tryReconnectOrContinue(10000, false);
+        }
 
-        await tapNative('Save', 2000);
-        const reconnectedAfterSave = await tapNative('Reconnect', 3000);
-        if (reconnectedAfterSave) console.log('   Reconnect tapped after save');
-        await tapNative('Continue', 2000);
-        await tapNative('Save', 2000);
-        const reconnectedAtLast = await tapNative('Reconnect', 3000);
-        if (reconnectedAtLast) console.log('   Reconnect tapped after Continue/Save');
-        await tapNative('Got it', 2000);
+        if (reconnectAfterLogin) {
+            console.log('Clicked Continue/Reconnect button after login');
+        } else {
+            try { await driver.switchContext('NATIVE_APP'); } catch { /* ignore */ }
+            await tapNative('Save', 2000);
+            await tryReconnectOrContinue(5000, false);
+            await tryReconnectOrContinue(5000, false);
+            await tapNative('Save', 2000);
+            await tapNative('Got it', 2000);
+            await tapNative('OK', 2000);
+
+            const finalAttempt = await tryReconnectOrContinue(5000, false);
+            if (!finalAttempt) {
+                console.log('   Final retry for Continue/Reconnect...');
+                await page.waitForTimeout(2000);
+                try { await driver.switchContext('NATIVE_APP'); } catch { /* ignore */ }
+                await tryReconnectOrContinue(5000, false);
+            }
+            console.log('Post-login dialogs handled');
+        }
     }
 
-    await page.waitForTimeout(3000);
+    // ── Wait for OAuth token exchange to complete ──────────────────────────
+    console.log('Waiting for Meta OAuth to complete...');
+    await page.waitForTimeout(20000);
 
-    console.log('Switching back to WebView...');
+    // ── Activate app to close OAuth browser and return to foreground ───────
+    // After Meta OAuth, Facebook's in-app browser is still the active foreground
+    // app. WDA cannot find the app's WEBVIEW context until the app is brought
+    // back to the front via activateApp.
+    console.log('🔄 Activating app to return to foreground after OAuth...');
     try {
-        await (deviceManager as any).switchToWebView();
-    } catch {
-        await page.waitForTimeout(2000);
-        await (deviceManager as any).switchToWebView();
+        await driver.activateApp(IOS_APP_CONFIG.bundleId);
+        console.log('✅ App activated');
+        await page.waitForTimeout(3000);
+    } catch (e) {
+        console.log('   activateApp failed, continuing: ' + (e as Error).message);
     }
 
+    // ── Switch back to WebView — retry loop ───────────────────────────────
+    console.log('Switching back to WebView...');
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            await (deviceManager as any).switchToWebView();
+            break;
+        } catch (e) {
+            console.log(`   WebView switch attempt ${attempt} failed: ${(e as Error).message?.substring(0, 80)}`);
+            if (attempt < 3) await page.waitForTimeout(10000);
+            else throw e;
+        }
+    }
+
+    // ── Wait for OAuth callback redirect to complete ───────────────────────
+    console.log('Waiting for OAuth callback redirect...');
+    try {
+        await (driver as any).waitUntil(
+            async () => {
+                const url = await (driver as any).getUrl();
+                return !url.includes('/auth/facebook/callback');
+            },
+            { timeout: 20000, interval: 1000, timeoutMsg: 'Still on OAuth callback page after 20s' }
+        );
+        console.log('Redirected from OAuth callback');
+    } catch (e) {
+        console.log('Callback redirect timed out, continuing anyway: ' + (e as Error).message);
+    }
+
+    // ── Re-open data sources to verify connection ─────────────────────────
+    // OAuth flow navigates away from the data sources page; re-navigate inline
+    // (cannot import openDataSourcesFromSettings — it lives in sanity/helpers)
+    console.log('Re-opening data sources to verify Meta connection...');
+    try {
+        await (page as any).evaluate(() => {
+            (document.querySelector('[data-pw="v2-merchant-initial"]') as HTMLElement | null)?.click();
+        });
+        await page.waitForTimeout(1500);
+        await (page as any).evaluate(() => {
+            const footer = document.querySelector('[testid="sidebar-v2-footer"]') as HTMLElement | null;
+            footer?.click();
+        });
+        await page.waitForTimeout(1000);
+        await (page as any).evaluate(() => {
+            const wrapper = document.querySelector('[data-pw="open-sources-list"]');
+            const btn = wrapper?.querySelector('button');
+            ((btn ?? wrapper) as HTMLElement | null)?.click();
+        });
+        await page.waitForTimeout(2000);
+        console.log('✅ Re-navigated to data sources');
+    } catch (e) {
+        console.log('Could not re-navigate to data sources: ' + (e as Error).message);
+    }
+
+    // Verify Meta source is connected in the WebView
+    console.log('🔍 Verifying Meta source is connected...');
+    await verifyElement(page, '[data-pw="source-name-Facebook"]', 'Meta Source Connected', 20000);
+    console.log('✅ Meta source connected and verified');
+    // Wait for the connection state to fully reflect in the app before proceeding
+    console.log('⏳ Waiting 5s for connection state to settle...');
+    await page.waitForTimeout(5000);
     console.log('Meta data source setup complete');
 }
 

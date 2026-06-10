@@ -76,14 +76,16 @@ export async function openSidebarAndSettings(page: any): Promise<void> {
  * Never throws — some flows may not show a confirmation dialog.
  */
 export async function dismissConfirmDialog(page: any, timeout = 8000): Promise<boolean> {
-  const selector = '[data-pw="confirm-logout-button"]';
+  // The confirm button has data-pw on both a wrapper div AND the inner <button>.
+  // Target the button element directly to ensure a real click fires.
+  const selector = 'button[data-pw="confirm-logout-button"]';
   try {
     if (isIOS) {
       await page.waitForSelector(selector, { timeout });
-      await page.locator(selector).click();
+      await page.locator(selector).first().click();
     } else {
-      await (page as Page).locator(selector).waitFor({ state: 'visible', timeout });
-      await (page as Page).locator(selector).click();
+      await (page as Page).locator(selector).first().waitFor({ state: 'visible', timeout });
+      await (page as Page).locator(selector).first().click();
     }
     console.log('✅ Logout confirmation dialog dismissed');
     return true;
