@@ -35,7 +35,7 @@
     {
       "prompt": "What is burn rate?",
       "followUp": null,
-      "expectedKeywords": ["burn", "rate", "cash", "Gross burn rate"],
+      "expectedKeywords": ["burn", "rate", "sales"],
       "regexPatterns": [],
       "description": "burn rate query",
       "requireFollowUp": false

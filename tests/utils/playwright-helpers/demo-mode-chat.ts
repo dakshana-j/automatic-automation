@@ -9,6 +9,7 @@ import { Page, expect, type Locator } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
 import { fileURLToPath } from 'url';
+import { sendChatPrompt, waitForAIResponse } from '../../sanity/helpers/chat-validation-helpers.js';
 
 // Load prompts from JSON file (ES module compatible)
 // @ts-ignore - import.meta works at runtime with Playwright's ESM loader
@@ -264,9 +265,9 @@ export async function testDemoPrompt(page: Page, promptTest: PromptTest): Promis
   console.log(`   Prompt: "${prompt}"`);
 
   try {
-    await sendQuery(page, prompt);
-
-    const aiResponse = page.locator('[data-pw="ai-chat-message-assistant"]').last();
+    const responseIndex = await sendChatPrompt(page, prompt);
+    await waitForAIResponse(page, 60000, responseIndex);
+    const aiResponse = page.locator('[data-pw="ai-chat-message-assistant"]').nth(responseIndex);
     await expect(aiResponse).toBeVisible({ timeout: 30000 });
     let responseText = await waitForCompleteResponse(aiResponse);
 
@@ -276,9 +277,9 @@ export async function testDemoPrompt(page: Page, promptTest: PromptTest): Promis
 
       if (isQuestion) {
         console.log(`   → Follow-up detected, sending: "${followUp}"`);
-        await sendQuery(page, followUp);
-
-        const finalResponse = page.locator('[data-pw="ai-chat-message-assistant"]').last();
+        const followUpResponseIndex = await sendChatPrompt(page, followUp);
+        await waitForAIResponse(page, 60000, followUpResponseIndex);
+        const finalResponse = page.locator('[data-pw="ai-chat-message-assistant"]').nth(followUpResponseIndex);
         await expect(finalResponse).toBeVisible({ timeout: 30000 });
         responseText = await waitForCompleteResponse(finalResponse);
       }
