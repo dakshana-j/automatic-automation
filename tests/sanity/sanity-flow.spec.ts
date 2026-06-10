@@ -66,6 +66,11 @@ import {
   validateSidebarFooterImage,
   validateHardwareBackButton,
 } from './helpers/sidebar-settings-validation.js';
+import {
+  DEMO_MODE_PROMPTS,
+  executeAllDemoPrompts,
+  printDemoTestSummary
+} from '../utils/playwright-helpers/demo-mode-chat';
 
 // ── Config ────────────────────────────────────────────────────────────────
 
@@ -289,7 +294,7 @@ test.describe('Sanity Test - Full Flow', () => {
         await openSidebarAndSettings(page);
         await switchMerchantandShop(page, TARGET_MERCHANT, TARGET_SHOP_NAME, TARGET_SHOP_ID);
         await wait(2000);
-
+        
         // ── PHASE 6: Side Tab UI Validation ─────────────────────────────
         WarningTracker.setPhase('PHASE 6: Side Tab UI Validation');
         console.log(`\n${'▶'.repeat(30)}`);
@@ -806,6 +811,35 @@ test.describe('Sanity Test - Full Flow', () => {
         }
 
         await validateDemoModeUI(page);
+
+        // ----- PHASE 27B: Demo Mode Chat Prompts (Logged Out) -----------------------------
+    
+        WarningTracker.setPhase('PHASE 27B: Demo Mode Chat Prompts (Logged Out)');
+        console.log(`\n${'▶'.repeat(30)}`);
+        console.log('PHASE 27B: DEMO MODE CHAT PROMPTS (LOGGED OUT)');
+        console.log(`${'▶'.repeat(30)}\n`);
+
+        try { await page.locator('[data-pw="ai-chat-header-back-button"]').click(); await wait(500); } catch {}
+
+        const sanityDemoPrompts = DEMO_MODE_PROMPTS.slice(0, 8);
+        const demoPromptResults = await executeAllDemoPrompts(page, sanityDemoPrompts);
+        const { passedCount, failedCount } = printDemoTestSummary(demoPromptResults);
+
+        if (failedCount > 0) {
+          const failedPrompts = demoPromptResults
+        .filter((result) => !result.passed)
+        .map((result) => `"${result.prompt}" - ${result.reason}`);
+
+        WarningTracker.addWarning({
+          type: 'VALIDATION_FAILED',
+          context: `Demo mode chat prompts (logged out): ${failedCount} prompt(s) failed`,
+          impact: failedPrompts.join('\n')
+          });
+        }
+
+        console.log(`✅ Demo mode chat prompts done - ${passedCount}/${demoPromptResults.length} passed`);
+        WarningTracker.printSummary();
+
 
         // ── TEST COMPLETE ────────────────────────────────────────────────
         console.log(`\n${'='.repeat(60)}`);
