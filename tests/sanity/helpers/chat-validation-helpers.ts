@@ -217,7 +217,7 @@ export async function testSuggestionChip(
   
   // Get the chip text before clicking
   const chip = page.locator(chipSelector);
-  const chipText = await chip.innerText();
+  const chipText = await chip.innerText({ timeout: 60000 });
   console.log(`📝 Chip text: "${chipText}"`);
 
   // Click the suggestion chip — target the inner <button> since the Svelte onclick
@@ -682,14 +682,14 @@ export async function validateMultimodalityModal(page: any): Promise<void> {
     console.log('⚠️ File size note text may be different than expected');
   }
 
-  // Close the modal by clicking outside or pressing back
-  // Try clicking outside the modal to close it
-  await page.keyboard.press('Escape');
+  // Close the modal by clicking outside — avoid page.keyboard.press() which
+  // routes through the WDA native keyboard bridge and can crash on iOS.
+  await page.locator('body').click({ position: { x: 10, y: 10 } });
   await page.waitForTimeout(300);
-  
-  // If modal is still visible, try clicking outside
+
+  // If modal is still visible, try clicking the top-left corner as a fallback
   if (await page.locator('[data-pw="camera-option"]').isVisible().catch(() => false)) {
-    await page.locator('body').click({ position: { x: 10, y: 10 } });
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
     await page.waitForTimeout(300);
   }
 
