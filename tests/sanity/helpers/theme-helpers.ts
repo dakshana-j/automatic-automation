@@ -3,16 +3,17 @@
  * Utilities for managing and ensuring theme state
  */
 
-import { Page, expect } from '@playwright/test';
-import { expectVisible } from './ios-safe-expect.js';
-import { clickElement } from '../../utils/element-helpers.js';
+import { Page, expect } from "@playwright/test";
+import { expectVisible } from "./ios-safe-expect.js";
+import { clickElement } from "../../utils/element-helpers.js";
 
 async function evalVisible(page: Page, selector: string): Promise<boolean> {
   return (page as any).evaluate((sel: string) => {
     const el = document.querySelector(sel) as HTMLElement | null;
     if (!el) return false;
     const s = window.getComputedStyle(el);
-    if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return false;
+    if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0")
+      return false;
     const rect = el.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   }, selector);
@@ -23,14 +24,14 @@ async function evalVisible(page: Page, selector: string): Promise<boolean> {
  * Checks current theme and switches to Classy if needed
  */
 export async function ensureClassyTheme(page: Page): Promise<void> {
-  console.log('\n🎨 Ensuring Classy theme is active...');
+  console.log("\n🎨 Ensuring Classy theme is active...");
 
   if (await evalVisible(page, '[data-pw="Total sales-main-container"]')) {
-    console.log('✅ Classy theme already active');
+    console.log("✅ Classy theme already active");
     return;
   }
 
-  console.log('🔄 Classy theme not detected, switching now...');
+  console.log("🔄 Classy theme not detected, switching now...");
 
   await page.locator('[data-pw="v2-merchant-initial"]').click();
   await page.waitForTimeout(500);
@@ -44,20 +45,24 @@ export async function ensureClassyTheme(page: Page): Promise<void> {
     await page.waitForTimeout(500);
   } else {
     await (page as any).evaluate(() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => /^Vibe /i.test(b.innerText || b.textContent || ''));
+      const btn = Array.from(document.querySelectorAll("button")).find((b) =>
+        /^Vibe /i.test(b.innerText || b.textContent || ""),
+      );
       (btn as HTMLButtonElement | undefined)?.click();
     });
     await page.waitForTimeout(500);
   }
 
   await expectVisible(page, '[data-pw="vibes-list"]');
-  console.log('  🎨 Vibe modal opened');
+  console.log("  🎨 Vibe modal opened");
 
   await expectVisible(page, '[data-pw="vibe-option-classy"]');
 
   // Click radio directly via JS to bypass CSS hidden input issue
   await (page as any).evaluate(() => {
-    const radio = document.querySelector('[data-pw="vibe-option-classy"] [data-pw="vibe-radio-button"] input[type="radio"]') as HTMLElement | null;
+    const radio = document.querySelector(
+      '[data-pw="vibe-option-classy"] input[type="radio"]',
+    ) as HTMLElement | null;
     radio?.click();
   });
   await page.waitForTimeout(300);
@@ -65,10 +70,10 @@ export async function ensureClassyTheme(page: Page): Promise<void> {
   await clickElement(page, '[data-pw="select-vibe-button"]');
   await page.waitForTimeout(2000);
 
-  console.log('  ✅ Classy theme selected');
+  console.log("  ✅ Classy theme selected");
 
   await expectVisible(page, '[data-pw="Total sales-main-container"]');
-  console.log('✅ Successfully switched to Classy theme');
+  console.log("✅ Successfully switched to Classy theme");
 }
 
 /**
@@ -84,4 +89,3 @@ export async function isClassyThemeActive(page: Page): Promise<boolean> {
 export async function isBreezyThemeActive(page: Page): Promise<boolean> {
   return evalVisible(page, '[data-pw="v2-dandelion-wrapper"]');
 }
-

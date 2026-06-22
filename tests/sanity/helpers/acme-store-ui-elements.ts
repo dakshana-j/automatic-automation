@@ -120,7 +120,7 @@ export const ACME_CHART_LEGENDS: ChartLegendConfig[] = [
  */
 export async function validateWarningContainer(page: Page): Promise<boolean> {
     await expectVisible(page, '[data-pw="sample-data-text"]');
-    await expectText(page, '[data-pw="sample-data-text-span"]', 'Showing sample data');
+    await expectText(page, '[data-pw="sample-data-text"]', 'Showing sample data');
     console.log('✅ Warning container validated');
     return true;
 }
